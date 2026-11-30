@@ -86,13 +86,13 @@ function formatPermissionLabel(segment: string): string {
  * Constructs the tree structure from the nested roles catalog to display in the UI.
  * Creates a two-level deep nested structure grouping permissions.
  */
-function buildPermissionTree(catalog: RolesCatalog): PermissionTreeItem[] {
-  const treeItems = Object.entries(catalog).map(([groupKey, permissions]) => {
+function buildPermissionTree(catalog: RolesCatalog | null | undefined): PermissionTreeItem[] {
+  const treeItems = Object.entries(catalog ?? {}).map(([groupKey, permissions]) => {
     return {
       id: groupKey,
       label: formatPermissionLabel(groupKey),
       defaultExpanded: true,
-      children: (permissions as string[]).map((permission) => {
+      children: (Array.isArray(permissions) ? permissions : []).map((permission) => {
         // Remove the groupKey prefix if present for cleaner display strings
         let displayStr = permission;
         const prefix = `${groupKey}.`;

@@ -17,7 +17,7 @@ export const useAdminStore = defineStore("admin", () => {
   const http = getHttp();
   const roles = ref<AdminRole[]>([]);
 
-  const rolesCatalog = ref<RolesCatalog>();
+  const rolesCatalog = ref<RolesCatalog>({});
 
   const admins = ref<{
     data: Admin[];
@@ -48,8 +48,22 @@ export const useAdminStore = defineStore("admin", () => {
 
   const fetchRolesCatalog = async (): Promise<void> => {
     try {
-      const response = await http.get(API_ENDPOINTS.SYSTEM_ADMIN.ROLES.GET_ROLES_CATALOG, {}) as any;
-      rolesCatalog.value = response?.data ?? response ?? {};
+      const response: unknown = await http.get(API_ENDPOINTS.SYSTEM_ADMIN.ROLES.GET_ROLES_CATALOG, {});
+      const payload =
+        response && typeof response === "object" && "data" in response
+          ? response.data
+          : response;
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        rolesCatalog.value = {};
+        return;
+      }
+
+      rolesCatalog.value = Object.fromEntries(
+        Object.entries(payload).filter(
+          (entry): entry is [string, string[]] =>
+            Array.isArray(entry[1]) && entry[1].every(value => typeof value === "string"),
+        ),
+      );
     }
     catch (error) {
       console.error("Failed to fetch roles catalog:", error);

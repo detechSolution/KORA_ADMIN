@@ -22,9 +22,7 @@ export type AdminRole = {
   updatedAt?: string;
 };
 
-export type RolesCatalog = {
-  permissions: string[];
-};
+export type RolesCatalog = Record<string, string[]>;
 
 export type UpdateAdminPayload = {
   admin_id: number;
