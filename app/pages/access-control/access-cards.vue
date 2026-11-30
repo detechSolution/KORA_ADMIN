@@ -2,13 +2,13 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
+import { useNotification } from "~/composables/use-notification";
 import { usePagination } from "~/composables/use-pagination";
 import { ICONS } from "~/config/icons";
 import { ACCESS_CARDS } from "~/config/permissions";
 import { useAccessControlStore } from "~/stores/access-control";
 import { formatDate } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
-import { useNotification } from "~/composables/use-notification";
 
 const { can } = usePermission();
 
@@ -26,6 +26,8 @@ const columns = [
   { id: "expiryDate", accessorKey: "expiryDate", header: "Expiry Date", accessorFn: (row: any) => formatDate(row.expiryDate) },
   { id: "doorAccess", accessorKey: "doorAccess", header: "Door Access" },
   { id: "validity", accessorKey: "validity", header: "Validity" },
+  { id: "accessState", accessorKey: "isEnabled", header: "Card Access" },
+  { id: "enrollment", accessorKey: "enrollmentStatus", header: "Controller" },
   { id: "actions", accessorKey: "actions", header: "Actions" },
 ];
 const store = useAccessControlStore();
@@ -51,6 +53,18 @@ function getDoorLabel(door: number | string | undefined): string {
 
 function getAdditionalDoorLabels(doors: Array<number | string>): string {
   return doors.slice(1).map(door => getDoorLabel(door)).join(", ");
+}
+
+function getCardAccessState(card: (typeof cards.value.data)[number]): string {
+  if (card.manuallyPaused)
+    return "paused";
+  if (card.validity !== "valid")
+    return "invalid";
+  return card.isEnabled ? "active" : "disabled";
+}
+
+function getEnrollmentStatus(card: (typeof cards.value.data)[number]): string {
+  return card.enrollmentStatus ?? "unknown";
 }
 
 function editAccessCard(id: number): void {
@@ -182,6 +196,14 @@ onMounted(fetchCards);
           placeholder="Select validity"
           class="w-full sm:w-auto md:w-64"
         />
+        <base-button
+          variant="outline"
+          :leading-icon="ICONS.REFRESH_CW"
+          :disabled="store.loading"
+          @click="fetchCards"
+        >
+          Refresh status
+        </base-button>
         <!-- <base-select
           v-model="state.doorNumber"
           name="doorNumber"
@@ -248,6 +270,12 @@ onMounted(fetchCards);
         <template #validity-cell="{ row }">
           <base-badge :status="row.original.validity" />
         </template>
+        <template #accessState-cell="{ row }">
+          <base-badge :status="getCardAccessState(row.original)" />
+        </template>
+        <template #enrollment-cell="{ row }">
+          <base-badge :status="getEnrollmentStatus(row.original)" />
+        </template>
         <template #actions-cell="{ row }">
           <base-dropdown-menu
             :items="[
@@ -307,7 +335,11 @@ onMounted(fetchCards);
             : `This will re-enable ${pendingPauseName}'s card if its validity dates allow access.` }}
         </p>
         <div class="flex justify-end gap-2">
-          <base-button variant="outline" :disabled="store.loading" @click="closePauseConfirmation">
+          <base-button
+            variant="outline"
+            :disabled="store.loading"
+            @click="closePauseConfirmation"
+          >
             Cancel
           </base-button>
           <UButton
