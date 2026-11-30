@@ -235,7 +235,7 @@ watch(
               </div>
             </div>
             <div class="flex flex-col p-2">
-              <span class="text-xs text-secondary-400 mb-1">Price</span>
+              <span class="text-xs text-secondary-400 mb-1">Ticket Price</span>
 
               <p class="flex self-start text-sm font-semibold">
                 {{ item?.currency }} {{ item?.unitAmount }}
