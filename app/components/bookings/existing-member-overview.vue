@@ -457,7 +457,7 @@ defineExpose({
     </div>
 
     <!-- Payment method -->
-    <div class="flex flex-col gap-2">
+    <div class="flex flex-col gap-2" v-if="totalAmount > 0">
       <label class="text-sm font-medium text-stone-700">Payment Method</label>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div

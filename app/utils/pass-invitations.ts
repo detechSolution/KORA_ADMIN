@@ -60,3 +60,14 @@ export function inviteeStatus(
     return "Expired";
   return startsOn > date ? "Upcoming" : "Active";
 }
+
+export function isExpired(
+  status: string,
+  startsOn: string,
+  endsOn: string,
+) {
+  const date = invitationToday();
+  if (endsOn < date)
+    return "Expired";
+  return startsOn > date ? "Upcoming" : "Active";
+}

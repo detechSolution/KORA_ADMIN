@@ -370,10 +370,11 @@ async function confirmCancellation() {
             <span v-else class="text-stone-400">—</span>
           </template>
           <template #actions-cell="{ row }">
+            {{ console.log(row.original) }}
             <base-button
               v-if="
                 can(PERMISSIONS_KORA_PASSES.UPDATE)
-                  && row.original.status === 'active'
+                  && row.original.status === 'active' && row.original.endsOn >= invitationToday()
               "
               size="sm"
               variant="outline"

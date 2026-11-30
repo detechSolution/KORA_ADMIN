@@ -24,7 +24,7 @@ const emit = defineEmits<{
 
 const paymentMethods = [
   { value: "cash", label: "Cash", description: "Paid at counter", icon: ICONS.MONEY },
-  { value: "online", label: "Online Transfer", description: "Online Transfer", icon: ICONS.WIFI },
+  { value: "online", label: "Online Transfer", description: "FonePay QR", icon: ICONS.WIFI },
 ];
 
 const steps = [

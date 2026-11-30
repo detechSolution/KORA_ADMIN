@@ -5,7 +5,14 @@ import { ICONS } from "~/config/icons";
 
 /* ── Types ──────────────────────────────────────────────── */
 
-type BadgeColor = "primary" | "secondary" | "success" | "info" | "warning" | "error" | "neutral";
+type BadgeColor =
+  | "primary"
+  | "secondary"
+  | "success"
+  | "info"
+  | "warning"
+  | "error"
+  | "neutral";
 type MetaColor = "success" | "error";
 
 type SimpleOption = {
@@ -15,6 +22,8 @@ type SimpleOption = {
   disabled?: boolean;
   icon?: string;
   avatar?: { src?: string; alt?: string; text?: string };
+  startTime?: string;
+  endTime?: string;
 };
 
 type LabelOption = { type: "label"; label: string };
@@ -80,21 +89,24 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   "update:modelValue": [value: any];
   "update:searchTerm": [value: string];
-  "add": [];
+  add: [];
 }>();
 
 const isOpen = ref(false);
 const searchValue = ref(props.searchTerm);
 
-watch(() => props.searchTerm, (value) => {
-  searchValue.value = value;
-});
+watch(
+  () => props.searchTerm,
+  (value) => {
+    searchValue.value = value;
+  }
+);
 
-watch(searchValue, value => emit("update:searchTerm", value));
+watch(searchValue, (value) => emit("update:searchTerm", value));
 
 const inputValue = computed({
   get: () => props.modelValue,
-  set: v => emit("update:modelValue", v),
+  set: (v) => emit("update:modelValue", v),
 });
 
 function handleAddAction(): void {
@@ -105,8 +117,7 @@ function handleAddAction(): void {
 /* ── Search config ──────────────────────────────────────── */
 
 const resolvedSearchInput = computed(() => {
-  if (props.searchInput === false)
-    return {};
+  if (props.searchInput === false) return {};
 
   const base = {
     placeholder: props.searchPlaceholder,
@@ -125,10 +136,17 @@ function isSelected(value: any): boolean {
     : inputValue.value === value;
 }
 
-const isLabelItem = (item: SelectOption): item is LabelOption => (item as any).type === "label";
-const isRichOption = (item: SelectOption): item is RichOption => !("type" in item) && ("meta" in item || "badge" in item);
-const hasValue = (item: SelectOption): item is RichOption | SimpleOption => "value" in item;
-const selectedOption = computed(() => props.options.find(option => hasValue(option) && option.value === props.modelValue));
+const isLabelItem = (item: SelectOption): item is LabelOption =>
+  (item as any).type === "label";
+const isRichOption = (item: SelectOption): item is RichOption =>
+  !("type" in item) && ("meta" in item || "badge" in item);
+const hasValue = (item: SelectOption): item is RichOption | SimpleOption =>
+  "value" in item;
+const selectedOption = computed(() =>
+  props.options.find(
+    (option) => hasValue(option) && option.value === props.modelValue
+  )
+);
 </script>
 
 <template>
@@ -162,7 +180,9 @@ const selectedOption = computed(() => props.options.find(option => hasValue(opti
         content: 'bg-card border border-border overflow-hidden',
         input: 'border-b border-stone-200 rounded-none px-3',
         itemLeadingAvatar: 'bg-stone-100 text-stone-500',
-        itemTrailingIcon: props.showCheckbox ? 'hidden' : 'h-4 w-4 text-primary',
+        itemTrailingIcon: props.showCheckbox
+          ? 'hidden'
+          : 'h-4 w-4 text-primary',
         trailingIcon: 'h-5 w-5 text-foreground',
         leadingIcon: 'h-5 w-5 text-foreground',
       }"
@@ -173,7 +193,10 @@ const selectedOption = computed(() => props.options.find(option => hasValue(opti
       </template>
 
       <template v-if="props.selectedBadge" #default>
-        <span v-if="selectedOption && hasValue(selectedOption)" class="flex min-w-0 items-center gap-2">
+        <span
+          v-if="selectedOption && hasValue(selectedOption)"
+          class="flex min-w-0 items-center gap-2"
+        >
           <span class="truncate">{{ selectedOption.label }}</span>
           <base-badge
             v-if="isRichOption(selectedOption) && selectedOption.badge?.label"
@@ -186,7 +209,9 @@ const selectedOption = computed(() => props.options.find(option => hasValue(opti
 
       <template #empty>
         <slot name="empty">
-          <div class="flex flex-col items-center justify-center gap-2 px-3 py-6 text-center text-sm text-stone-500">
+          <div
+            class="flex flex-col items-center justify-center gap-2 px-3 py-6 text-center text-sm text-stone-500"
+          >
             <div
               v-if="props.emptyIcon"
               class="flex h-8 w-8 items-center justify-center rounded-full bg-stone-200"
@@ -208,10 +233,7 @@ const selectedOption = computed(() => props.options.find(option => hasValue(opti
         </div>
 
         <!-- Selectable item -->
-        <div
-          v-else
-          class="flex w-full min-w-0 items-center gap-3"
-        >
+        <div v-else class="flex w-full min-w-0 items-center gap-3">
           <div class="flex min-w-0 flex-1 items-center gap-2">
             <!-- Checkbox -->
             <span
@@ -244,7 +266,9 @@ const selectedOption = computed(() => props.options.find(option => hasValue(opti
             <!-- Label + optional badge + description -->
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span class="truncate text-sm text-secondary">{{ item.label }}</span>
+                <span class="truncate text-sm text-secondary">{{
+                  item.label
+                }}</span>
 
                 <base-badge
                   v-if="item.badge?.label"
@@ -256,15 +280,25 @@ const selectedOption = computed(() => props.options.find(option => hasValue(opti
 
               <p v-if="item.description" class="text-xs text-stone-400">
                 {{ item.description }}
+                {{
+                  item.startTime
+                    ? `(${item.startTime.slice(0, 5)} - ${item.endTime.slice(
+                        0,
+                        5
+                      )})`
+                    : ""
+                }}
               </p>
             </div>
           </div>
-
+          {{ console.log("item", item) }}
           <div class="flex shrink-0 items-center gap-3">
             <span
               v-if="isRichOption(item) && item.meta"
               class="text-xs font-medium"
-              :class="item.metaColor === 'error' ? 'text-red-500' : 'text-emerald-500'"
+              :class="
+                item.metaColor === 'error' ? 'text-red-500' : 'text-emerald-500'
+              "
             >
               {{ item.meta }}
             </span>
@@ -273,7 +307,11 @@ const selectedOption = computed(() => props.options.find(option => hasValue(opti
               v-if="!props.showCheckbox"
               :name="ICONS.CHECK"
               class="h-4 w-4 text-primary"
-              :class="isSelected(hasValue(item) ? item.value : null) ? 'visible' : 'invisible'"
+              :class="
+                isSelected(hasValue(item) ? item.value : null)
+                  ? 'visible'
+                  : 'invisible'
+              "
               aria-hidden="true"
             />
           </div>
