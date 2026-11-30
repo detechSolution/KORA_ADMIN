@@ -70,6 +70,8 @@ const serviceOptions = computed<SelectOption[]>(() => {
         : undefined,
       meta: group.type === "session" ? `${availableBookingTickets(item)} available` : undefined,
       metaColor: availableBookingTickets(item) === 0 ? "error" : "success",
+      startTime: item.startTime,
+      endTime: item.endTime,
     })),
     ...(i < arr.length - 1 ? [{ type: "separator" } as SelectOption] : []),
   ]);
