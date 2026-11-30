@@ -12,6 +12,7 @@ export type AccessCard = {
   validUntil: string | null;
   expiryDate: string | null;
   removeExpiration: boolean;
+  manuallyPaused?: boolean;
   validity: "valid" | "invalid";
   lastSyncedAt?: string;
   controllerSerial?: string;

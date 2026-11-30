@@ -7,6 +7,8 @@ import { ICONS } from "~/config/icons";
 import { ACCESS_CARDS } from "~/config/permissions";
 import { useAccessControlStore } from "~/stores/access-control";
 import { formatDate } from "~/utils/common";
+import { getApiErrorMessage } from "~/utils/error";
+import { useNotification } from "~/composables/use-notification";
 
 const { can } = usePermission();
 
@@ -28,10 +30,14 @@ const columns = [
 ];
 const store = useAccessControlStore();
 const router = useRouter();
+const { success, error: showError } = useNotification();
 const { pagination } = usePagination(10);
 const state = ref({ search: "", expiryDate: null as string | null, validity: null as string | null, doorNumber: null as string | null });
 const pendingDeleteId = ref<number | null>(null);
 const pendingDeleteName = ref("");
+const pendingPauseId = ref<number | null>(null);
+const pendingPauseName = ref("");
+const pendingPauseAction = ref<"pause" | "resume">("pause");
 const cards = computed(() => store.accessCards);
 const hasActiveFilters = computed(() => Boolean(state.value.search || state.value.expiryDate || state.value.validity || state.value.doorNumber));
 
@@ -59,6 +65,41 @@ function openDeleteConfirmation(id: number, name: string): void {
 function closeDeleteConfirmation(): void {
   pendingDeleteId.value = null;
   pendingDeleteName.value = "";
+}
+
+function openPauseConfirmation(id: number, name: string, currentlyPaused: boolean): void {
+  pendingPauseId.value = id;
+  pendingPauseName.value = name;
+  pendingPauseAction.value = currentlyPaused ? "resume" : "pause";
+}
+
+function closePauseConfirmation(): void {
+  pendingPauseId.value = null;
+  pendingPauseName.value = "";
+}
+
+async function confirmPauseAction(): Promise<void> {
+  if (pendingPauseId.value === null)
+    return;
+  const shouldPause = pendingPauseAction.value === "pause";
+  try {
+    await store.setAccessCardPaused(pendingPauseId.value, shouldPause);
+    success({
+      message: shouldPause
+        ? `Card access paused for ${pendingPauseName.value}.`
+        : `Card access resumed for ${pendingPauseName.value}.`,
+    });
+    closePauseConfirmation();
+    await fetchCards();
+  }
+  catch (error: unknown) {
+    showError({
+      message: getApiErrorMessage(
+        error,
+        shouldPause ? "Unable to pause card access" : "Unable to resume card access",
+      ),
+    });
+  }
 }
 
 async function removeAccessCard(): Promise<void> {
@@ -220,6 +261,18 @@ onMounted(fetchCards);
 
               ...(can(ACCESS_CARDS.UPDATE)
                 ? [{
+                  label: row.original.manuallyPaused ? 'Resume Card Access' : 'Pause Card Access',
+                  class: 'cursor-pointer',
+                  onSelect: () => openPauseConfirmation(
+                    row.original.id,
+                    row.original.fullName,
+                    Boolean(row.original.manuallyPaused),
+                  ),
+                }]
+                : []),
+
+              ...(can(ACCESS_CARDS.UPDATE)
+                ? [{
                   label: 'Edit Access',
                   class: 'cursor-pointer',
                   onSelect: () => editAccessCard(row.original.id),
@@ -239,6 +292,36 @@ onMounted(fetchCards);
         @update:page="(page) => { pagination.page = page; fetchCards(); }"
       />
     </div>
+
+    <base-modal
+      :open="pendingPauseId !== null"
+      :title="pendingPauseAction === 'pause' ? 'Pause Card Access?' : 'Resume Card Access?'"
+      :modal-width="420"
+      dismissible
+      @close="closePauseConfirmation"
+    >
+      <div class="flex flex-col gap-5 p-6">
+        <p class="text-sm text-secondary-500">
+          {{ pendingPauseAction === 'pause'
+            ? `This will disable ${pendingPauseName}'s card at the access controller until you resume it.`
+            : `This will re-enable ${pendingPauseName}'s card if its validity dates allow access.` }}
+        </p>
+        <div class="flex justify-end gap-2">
+          <base-button variant="outline" :disabled="store.loading" @click="closePauseConfirmation">
+            Cancel
+          </base-button>
+          <UButton
+            :color="pendingPauseAction === 'pause' ? 'warning' : 'success'"
+            variant="solid"
+            :loading="store.loading"
+            :disabled="store.loading"
+            @click="confirmPauseAction"
+          >
+            {{ pendingPauseAction === 'pause' ? 'Pause Card' : 'Resume Card' }}
+          </UButton>
+        </div>
+      </div>
+    </base-modal>
 
     <base-modal
       :open="pendingDeleteId !== null"
