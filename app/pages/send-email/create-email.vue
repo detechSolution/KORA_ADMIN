@@ -50,7 +50,8 @@ const state = reactive<Partial<MailSchema>>({
 async function handleCreateMail() {
   try {
     await formRef.value?.validate();
-  } catch {
+  }
+  catch {
     return;
   }
   confirmationOpen.value = true;
@@ -68,14 +69,16 @@ async function confirmSendMail() {
     });
     success({ message: "Email sent successfully" });
     router.push("/send-email/email-list");
-  } catch (error: unknown) {
+  }
+  catch (error: unknown) {
     showError({
       message: getApiErrorMessage(
         error,
-        "Something went wrong. Please try again."
+        "Something went wrong. Please try again.",
       ),
     });
-  } finally {
+  }
+  finally {
     loading.value = false;
   }
 }
@@ -84,7 +87,9 @@ async function confirmSendMail() {
 <template>
   <div class="flex flex-col gap-6">
     <base-page-header>
-      <template #title> Send email </template>
+      <template #title>
+        Send email
+      </template>
       <template #description>
         Create a new mail and send it to members or guests
       </template>
@@ -166,13 +171,13 @@ async function confirmSendMail() {
         new Set(
           (state.recipientEmails ?? [])
             .map((email) => email.trim().toLowerCase())
-            .filter(Boolean)
+            .filter(Boolean),
         ).size
       } recipient${
         new Set(
           (state.recipientEmails ?? [])
             .map((email) => email.trim().toLowerCase())
-            .filter(Boolean)
+            .filter(Boolean),
         ).size === 1
           ? ''
           : 's'

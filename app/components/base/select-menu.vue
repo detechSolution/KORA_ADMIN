@@ -5,14 +5,14 @@ import { ICONS } from "~/config/icons";
 
 /* ── Types ──────────────────────────────────────────────── */
 
-type BadgeColor =
-  | "primary"
-  | "secondary"
-  | "success"
-  | "info"
-  | "warning"
-  | "error"
-  | "neutral";
+type BadgeColor
+  = | "primary"
+    | "secondary"
+    | "success"
+    | "info"
+    | "warning"
+    | "error"
+    | "neutral";
 type MetaColor = "success" | "error";
 
 type SimpleOption = {
@@ -89,7 +89,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   "update:modelValue": [value: any];
   "update:searchTerm": [value: string];
-  add: [];
+  "add": [];
 }>();
 
 const isOpen = ref(false);
@@ -99,14 +99,14 @@ watch(
   () => props.searchTerm,
   (value) => {
     searchValue.value = value;
-  }
+  },
 );
 
-watch(searchValue, (value) => emit("update:searchTerm", value));
+watch(searchValue, value => emit("update:searchTerm", value));
 
 const inputValue = computed({
   get: () => props.modelValue,
-  set: (v) => emit("update:modelValue", v),
+  set: v => emit("update:modelValue", v),
 });
 
 function handleAddAction(): void {
@@ -117,7 +117,8 @@ function handleAddAction(): void {
 /* ── Search config ──────────────────────────────────────── */
 
 const resolvedSearchInput = computed(() => {
-  if (props.searchInput === false) return {};
+  if (props.searchInput === false)
+    return {};
 
   const base = {
     placeholder: props.searchPlaceholder,
@@ -136,16 +137,19 @@ function isSelected(value: any): boolean {
     : inputValue.value === value;
 }
 
-const isLabelItem = (item: SelectOption): item is LabelOption =>
-  (item as any).type === "label";
-const isRichOption = (item: SelectOption): item is RichOption =>
-  !("type" in item) && ("meta" in item || "badge" in item);
-const hasValue = (item: SelectOption): item is RichOption | SimpleOption =>
-  "value" in item;
+function isLabelItem(item: SelectOption): item is LabelOption {
+  return (item as any).type === "label";
+}
+function isRichOption(item: SelectOption): item is RichOption {
+  return !("type" in item) && ("meta" in item || "badge" in item);
+}
+function hasValue(item: SelectOption): item is RichOption | SimpleOption {
+  return "value" in item;
+}
 const selectedOption = computed(() =>
   props.options.find(
-    (option) => hasValue(option) && option.value === props.modelValue
-  )
+    option => hasValue(option) && option.value === props.modelValue,
+  ),
 );
 </script>
 
@@ -283,9 +287,9 @@ const selectedOption = computed(() =>
                 {{
                   item.startTime
                     ? `(${item.startTime.slice(0, 5)} - ${item.endTime.slice(
-                        0,
-                        5
-                      )})`
+                      0,
+                      5,
+                    )})`
                     : ""
                 }}
               </p>
