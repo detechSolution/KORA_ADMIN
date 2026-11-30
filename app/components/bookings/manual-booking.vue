@@ -274,13 +274,12 @@ function clientTypeLabel(type: string): string {
 function formatDate(value: string | null): string {
   if (!value)
     return "";
-  return new Date(value).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   });
 }
-
 
 async function createBooking(): Promise<void> {
   try {

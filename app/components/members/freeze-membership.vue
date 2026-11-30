@@ -222,13 +222,25 @@ function handleClose(): void {
           label="Freeze Start and End Date*"
         />
 
-        <div v-if="checkingBookings" class="rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-secondary-600" role="status">
+        <div
+          v-if="checkingBookings"
+          class="rounded-md border border-stone-200 bg-stone-50 px-4 py-3 text-sm text-secondary-600"
+          role="status"
+        >
           Checking for bookings during these dates…
         </div>
-        <div v-else-if="overlappingBookings.length" class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
+        <div
+          v-else-if="overlappingBookings.length"
+          class="rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          role="alert"
+        >
           This member has {{ overlappingBookings.length }} booking{{ overlappingBookings.length === 1 ? "" : "s" }} during the selected freeze dates. Please review them before freezing the membership.
         </div>
-        <div v-else-if="bookingCheckError" class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+        <div
+          v-else-if="bookingCheckError"
+          class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          role="alert"
+        >
           Could not check bookings for these dates. Please try selecting the dates again.
         </div>
 

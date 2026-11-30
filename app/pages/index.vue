@@ -3,7 +3,6 @@ import { computed, onMounted, ref } from "vue";
 
 import type { Booking } from "~/types/booking";
 
-import ItemNameList from "~/components/base/item-name-list.vue";
 import { useChartColors } from "~/composables/use-chart-colors";
 import { useNotification } from "~/composables/use-notification";
 import { usePermission } from "~/composables/use-permission";
@@ -12,7 +11,7 @@ import { PERMISSIONS_BOOKINGS, PERMISSIONS_MEMBERS, PERMISSIONS_SESSIONS } from 
 import { useAnalyticsStore } from "~/stores/analytics";
 import { useBookingStore } from "~/stores/booking";
 import { useSessionsStore } from "~/stores/sessions";
-import { bookingCreatedDateLabel, bookingScheduleLabels, bookingServiceLabels, bookingTypeLabels } from "~/utils/booking-lines";
+import { bookingCreatedDateLabel, bookingTypeLabels } from "~/utils/booking-lines";
 import { getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
@@ -316,27 +315,27 @@ const kpiData = computed(() => [
           </template>
 
           <template #itemType-cell="{ row }">
-          <div class="flex flex-wrap gap-1.5">
-            <base-badge
-              v-for="type in bookingTypeLabels(row.original)"
-              :key="type"
-              :status="type.toLowerCase() === 'pass' ? 'passes' : type.toLowerCase()"
-            >
-              {{ type }}
-            </base-badge>
-            <span v-if="!row.original.lines?.length" class="text-sm text-secondary-400">N/A</span>
-          </div>
-        </template>
+            <div class="flex flex-wrap gap-1.5">
+              <base-badge
+                v-for="type in bookingTypeLabels(row.original)"
+                :key="type"
+                :status="type.toLowerCase() === 'pass' ? 'passes' : type.toLowerCase()"
+              >
+                {{ type }}
+              </base-badge>
+              <span v-if="!row.original.lines?.length" class="text-sm text-secondary-400">N/A</span>
+            </div>
+          </template>
 
           <template #bookedDate-cell="{ row }">
-          <span class="text-sm">{{ bookingCreatedDateLabel(row.original) }}</span>
-        </template>
+            <span class="text-sm">{{ bookingCreatedDateLabel(row.original) }}</span>
+          </template>
 
           <template #status-cell="{ row }">
-          <base-badge :status="row.original.status" :show-icon="false">
-            {{ row.original.status }}
-          </base-badge>
-        </template>
+            <base-badge :status="row.original.status" :show-icon="false">
+              {{ row.original.status }}
+            </base-badge>
+          </template>
         </base-table>
       </div>
 
