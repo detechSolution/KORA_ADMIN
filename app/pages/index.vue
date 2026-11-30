@@ -12,7 +12,7 @@ import { PERMISSIONS_BOOKINGS, PERMISSIONS_MEMBERS, PERMISSIONS_SESSIONS } from 
 import { useAnalyticsStore } from "~/stores/analytics";
 import { useBookingStore } from "~/stores/booking";
 import { useSessionsStore } from "~/stores/sessions";
-import { bookingScheduleLabels, bookingServiceLabels, bookingTypeLabels } from "~/utils/booking-lines";
+import { bookingCreatedDateLabel, bookingScheduleLabels, bookingServiceLabels, bookingTypeLabels } from "~/utils/booking-lines";
 import { getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
@@ -165,12 +165,19 @@ onMounted(async () => {
 const recentBookingsColumns = [
   { accessorKey: "bookingCode", header: "Booking ID" },
   { accessorKey: "client", header: "Client" },
-  { accessorKey: "itemName", header: "Session/Service" },
-  { accessorKey: "itemType", header: "Type" },
   {
-    accessorKey: "bookedFor",
-    header: "Scheduled Date",
-    accessorFn: (row: Booking) => bookingScheduleLabels(row).join(", ") || "N/A",
+    accessorKey: "itemType",
+    header: "Booking Type",
+    accessorFn: (row: Booking) => bookingTypeLabels(row).join(", ") || "N/A",
+  },
+  {
+    accessorKey: "bookedDate",
+    header: "Booked Date",
+    accessorFn: (row: Booking) => bookingCreatedDateLabel(row),
+  },
+  {
+    accessorKey: "amount",
+    header: "Total (NPR)",
   },
   { accessorKey: "status", header: "Status" },
 ];
@@ -309,20 +316,27 @@ const kpiData = computed(() => [
           </template>
 
           <template #itemType-cell="{ row }">
-            <base-badge :status="bookingTypeLabels(row.original).join(',')">
-              {{ bookingTypeLabels(row.original).join(", ") || "N/A" }}
+          <div class="flex flex-wrap gap-1.5">
+            <base-badge
+              v-for="type in bookingTypeLabels(row.original)"
+              :key="type"
+              :status="type.toLowerCase() === 'pass' ? 'passes' : type.toLowerCase()"
+            >
+              {{ type }}
             </base-badge>
-          </template>
+            <span v-if="!row.original.lines?.length" class="text-sm text-secondary-400">N/A</span>
+          </div>
+        </template>
 
-          <template #itemName-cell="{ row }">
-            <ItemNameList :value="bookingServiceLabels(row.original)" class="text-sm text-secondary" />
-          </template>
+          <template #bookedDate-cell="{ row }">
+          <span class="text-sm">{{ bookingCreatedDateLabel(row.original) }}</span>
+        </template>
 
           <template #status-cell="{ row }">
-            <base-badge :status="row.original.status">
-              {{ row.original.status }}
-            </base-badge>
-          </template>
+          <base-badge :status="row.original.status" :show-icon="false">
+            {{ row.original.status }}
+          </base-badge>
+        </template>
         </base-table>
       </div>
 

@@ -62,7 +62,7 @@ const summary = ref<any>(null);
 
 const filters = ref({
   search: "",
-  status: "confirmed",
+  status: "",
   type: "",
   dateRange: {
     start: null as string | null,
@@ -100,7 +100,7 @@ const hasActiveFilters = computed(() => {
     filters.value.search
     || filters.value.dateRange.start
     || filters.value.dateRange.end
-    || filters.value.status !== "confirmed"
+    || filters.value.status !== ""
     || filters.value.type !== ""
   );
 });
@@ -165,7 +165,7 @@ function clearFilters(): void {
   filters.value = {
     search: "",
     type: "",
-    status: "confirmed",
+    status: "",
     dateRange: { start: null, end: null },
   };
 
