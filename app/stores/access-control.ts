@@ -81,6 +81,23 @@ export const useAccessControlStore = defineStore("access-control", () => {
     }
   };
 
+  const setAccessCardPaused = async (id: number, paused: boolean) => {
+    loading.value = true;
+    try {
+      const endpoint = paused
+        ? API_ENDPOINTS.ACCESS_CONTROL.PAUSE_CARD(id)
+        : API_ENDPOINTS.ACCESS_CONTROL.RESUME_CARD(id);
+      await http.patch(endpoint);
+    }
+    catch (error: unknown) {
+      console.error(error, paused ? "Pause Access Card Error" : "Resume Access Card Error");
+      throw error;
+    }
+    finally {
+      loading.value = false;
+    }
+  };
+
   const fetchAccessLogs = async (params: Record<string, any>) => {
     loading.value = true;
     try {
@@ -132,6 +149,7 @@ export const useAccessControlStore = defineStore("access-control", () => {
     fetchAccessCard,
     updateAccessCard,
     deleteAccessCard,
+    setAccessCardPaused,
     fetchAccessLogs,
     fetchUserOptions,
     createAccessCard,

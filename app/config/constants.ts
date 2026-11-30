@@ -135,6 +135,8 @@ export const API_ENDPOINTS = {
     GET_LOGS: "/api/v1/access-control/logs",
     UPDATE_ACCESS_CARD: (id: number) => `/api/v1/access-control/cards/${id}`,
     DELETE: (id: number) => `/api/v1/access-control/cards/${id}`,
+    PAUSE_CARD: (id: number) => `/api/v1/access-control/cards/${id}/pause`,
+    RESUME_CARD: (id: number) => `/api/v1/access-control/cards/${id}/resume`,
   },
   SYSTEM_ADMIN: {
     ROLES: {

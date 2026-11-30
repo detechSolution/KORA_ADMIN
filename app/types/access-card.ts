@@ -12,7 +12,11 @@ export type AccessCard = {
   validUntil: string | null;
   expiryDate: string | null;
   removeExpiration: boolean;
+  manuallyPaused?: boolean;
+  isEnabled?: boolean;
   validity: "valid" | "invalid";
+  enrollmentStatus?: "unknown" | "pending" | "delivered" | "synced" | "failed";
+  enrollmentUpdatedAt?: string | null;
   lastSyncedAt?: string;
   controllerSerial?: string;
 };

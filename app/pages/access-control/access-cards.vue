@@ -2,11 +2,13 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 
+import { useNotification } from "~/composables/use-notification";
 import { usePagination } from "~/composables/use-pagination";
 import { ICONS } from "~/config/icons";
 import { ACCESS_CARDS } from "~/config/permissions";
 import { useAccessControlStore } from "~/stores/access-control";
 import { formatDate } from "~/utils/common";
+import { getApiErrorMessage } from "~/utils/error";
 
 const { can } = usePermission();
 
@@ -24,14 +26,20 @@ const columns = [
   { id: "expiryDate", accessorKey: "expiryDate", header: "Expiry Date", accessorFn: (row: any) => formatDate(row.expiryDate) },
   { id: "doorAccess", accessorKey: "doorAccess", header: "Door Access" },
   { id: "validity", accessorKey: "validity", header: "Validity" },
+  { id: "accessState", accessorKey: "isEnabled", header: "Card Access" },
+  { id: "enrollment", accessorKey: "enrollmentStatus", header: "Controller" },
   { id: "actions", accessorKey: "actions", header: "Actions" },
 ];
 const store = useAccessControlStore();
 const router = useRouter();
+const { success, error: showError } = useNotification();
 const { pagination } = usePagination(10);
 const state = ref({ search: "", expiryDate: null as string | null, validity: null as string | null, doorNumber: null as string | null });
 const pendingDeleteId = ref<number | null>(null);
 const pendingDeleteName = ref("");
+const pendingPauseId = ref<number | null>(null);
+const pendingPauseName = ref("");
+const pendingPauseAction = ref<"pause" | "resume">("pause");
 const cards = computed(() => store.accessCards);
 const hasActiveFilters = computed(() => Boolean(state.value.search || state.value.expiryDate || state.value.validity || state.value.doorNumber));
 
@@ -47,6 +55,18 @@ function getAdditionalDoorLabels(doors: Array<number | string>): string {
   return doors.slice(1).map(door => getDoorLabel(door)).join(", ");
 }
 
+function getCardAccessState(card: (typeof cards.value.data)[number]): string {
+  if (card.manuallyPaused)
+    return "paused";
+  if (card.validity !== "valid")
+    return "invalid";
+  return card.isEnabled ? "active" : "disabled";
+}
+
+function getEnrollmentStatus(card: (typeof cards.value.data)[number]): string {
+  return card.enrollmentStatus ?? "unknown";
+}
+
 function editAccessCard(id: number): void {
   router.push(`/access-control/edit-access-card/${id}`);
 }
@@ -59,6 +79,41 @@ function openDeleteConfirmation(id: number, name: string): void {
 function closeDeleteConfirmation(): void {
   pendingDeleteId.value = null;
   pendingDeleteName.value = "";
+}
+
+function openPauseConfirmation(id: number, name: string, currentlyPaused: boolean): void {
+  pendingPauseId.value = id;
+  pendingPauseName.value = name;
+  pendingPauseAction.value = currentlyPaused ? "resume" : "pause";
+}
+
+function closePauseConfirmation(): void {
+  pendingPauseId.value = null;
+  pendingPauseName.value = "";
+}
+
+async function confirmPauseAction(): Promise<void> {
+  if (pendingPauseId.value === null)
+    return;
+  const shouldPause = pendingPauseAction.value === "pause";
+  try {
+    await store.setAccessCardPaused(pendingPauseId.value, shouldPause);
+    success({
+      message: shouldPause
+        ? `Card access paused for ${pendingPauseName.value}.`
+        : `Card access resumed for ${pendingPauseName.value}.`,
+    });
+    closePauseConfirmation();
+    await fetchCards();
+  }
+  catch (error: unknown) {
+    showError({
+      message: getApiErrorMessage(
+        error,
+        shouldPause ? "Unable to pause card access" : "Unable to resume card access",
+      ),
+    });
+  }
 }
 
 async function removeAccessCard(): Promise<void> {
@@ -141,6 +196,14 @@ onMounted(fetchCards);
           placeholder="Select validity"
           class="w-full sm:w-auto md:w-64"
         />
+        <base-button
+          variant="outline"
+          :leading-icon="ICONS.REFRESH_CW"
+          :disabled="store.loading"
+          @click="fetchCards"
+        >
+          Refresh status
+        </base-button>
         <!-- <base-select
           v-model="state.doorNumber"
           name="doorNumber"
@@ -207,6 +270,12 @@ onMounted(fetchCards);
         <template #validity-cell="{ row }">
           <base-badge :status="row.original.validity" />
         </template>
+        <template #accessState-cell="{ row }">
+          <base-badge :status="getCardAccessState(row.original)" />
+        </template>
+        <template #enrollment-cell="{ row }">
+          <base-badge :status="getEnrollmentStatus(row.original)" />
+        </template>
         <template #actions-cell="{ row }">
           <base-dropdown-menu
             :items="[
@@ -215,6 +284,18 @@ onMounted(fetchCards);
                   label: 'Remove Card Access',
                   class: 'cursor-pointer',
                   onSelect: () => openDeleteConfirmation(row.original.id, row.original.fullName),
+                }]
+                : []),
+
+              ...(can(ACCESS_CARDS.UPDATE)
+                ? [{
+                  label: row.original.manuallyPaused ? 'Resume Card Access' : 'Pause Card Access',
+                  class: 'cursor-pointer',
+                  onSelect: () => openPauseConfirmation(
+                    row.original.id,
+                    row.original.fullName,
+                    Boolean(row.original.manuallyPaused),
+                  ),
                 }]
                 : []),
 
@@ -239,6 +320,40 @@ onMounted(fetchCards);
         @update:page="(page) => { pagination.page = page; fetchCards(); }"
       />
     </div>
+
+    <base-modal
+      :open="pendingPauseId !== null"
+      :title="pendingPauseAction === 'pause' ? 'Pause Card Access?' : 'Resume Card Access?'"
+      :modal-width="420"
+      dismissible
+      @close="closePauseConfirmation"
+    >
+      <div class="flex flex-col gap-5 p-6">
+        <p class="text-sm text-secondary-500">
+          {{ pendingPauseAction === 'pause'
+            ? `This will disable ${pendingPauseName}'s card at the access controller until you resume it.`
+            : `This will re-enable ${pendingPauseName}'s card if its validity dates allow access.` }}
+        </p>
+        <div class="flex justify-end gap-2">
+          <base-button
+            variant="outline"
+            :disabled="store.loading"
+            @click="closePauseConfirmation"
+          >
+            Cancel
+          </base-button>
+          <UButton
+            :color="pendingPauseAction === 'pause' ? 'warning' : 'success'"
+            variant="solid"
+            :loading="store.loading"
+            :disabled="store.loading"
+            @click="confirmPauseAction"
+          >
+            {{ pendingPauseAction === 'pause' ? 'Pause Card' : 'Resume Card' }}
+          </UButton>
+        </div>
+      </div>
+    </base-modal>
 
     <base-modal
       :open="pendingDeleteId !== null"

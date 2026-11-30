@@ -73,8 +73,8 @@ function handleEditClick() {
         <UIcon :name="ICONS.LOCATION" class="text-primary" /> {{ location }}
       </p>
       <p class="flex items-center gap-2">
-        <UIcon :name="ICONS.CLOCK" class="text-primary" /> {{ startsAt.slice(0,5) }}
-        - {{ endsAt.slice(0,5) }}
+        <UIcon :name="ICONS.CLOCK" class="text-primary" /> {{ startsAt.slice(0, 5) }}
+        - {{ endsAt.slice(0, 5) }}
       </p>
     </div>
 
