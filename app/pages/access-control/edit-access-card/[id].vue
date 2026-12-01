@@ -8,6 +8,7 @@ import { ICONS } from "~/config/icons";
 import { useAccessControlStore } from "~/stores/access-control";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 definePageMeta({ auth: true, layout: "dashboard" });
 
@@ -33,6 +34,7 @@ const schema = z.object({
   userType: z.enum(["existing_user", "non_existing_user"]),
   userId: z.union([z.string(), z.number()]).nullable(),
   fullName: z.string(),
+  phoneNumber: z.string(),
   cardNumber: z.string().trim().min(1, "Card number is required"),
   doorNumbers: z.number().array().min(1, "Please select at least one door"),
   validFrom: z.string().nullable(),
@@ -43,6 +45,8 @@ const schema = z.object({
     context.addIssue({ code: "custom", path: ["userId"], message: "Please select a member or guest" });
   if (form.userType === "non_existing_user" && !form.fullName.trim())
     context.addIssue({ code: "custom", path: ["fullName"], message: "Full name is required" });
+  if (form.userType === "non_existing_user" && form.phoneNumber.trim() && !isValidPhoneNumber(form.phoneNumber))
+    context.addIssue({ code: "custom", path: ["phoneNumber"], message: PHONE_NUMBER_VALIDATION_MESSAGE });
   if (!form.removeExpiration) {
     if (!form.validFrom)
       context.addIssue({ code: "custom", path: ["validFrom"], message: "Valid from date is required" });

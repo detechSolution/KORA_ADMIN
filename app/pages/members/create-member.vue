@@ -9,6 +9,7 @@ import { useBookingStore } from "~/stores/booking";
 import { useMembershipStore } from "~/stores/membership";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 definePageMeta({
   layout: "dashboard",
@@ -44,7 +45,7 @@ const stepOneSchema = z.object({
   phoneNumber: z
     .string()
     .trim()
-    .refine(value => !value || /^[0-9+\-\s]{7,20}$/.test(value), "Phone number format is invalid.")
+    .refine(value => !value || isValidPhoneNumber(value), PHONE_NUMBER_VALIDATION_MESSAGE)
     .optional(),
   email: z.string().email("Invalid email address"),
   identificationDocument: z.file({ error: "Identification document is required" }),

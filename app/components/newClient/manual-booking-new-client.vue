@@ -9,6 +9,7 @@ import { useNotification } from "~/composables/use-notification";
 import { useBookingStore } from "~/stores/booking";
 import { availableBookingTickets } from "~/utils/booking-lines";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 /* ── State ──────────────────────────────────────────────── */
 
@@ -41,8 +42,8 @@ const steps = [
 const step1Schema = z.object({
   fullName: z.string().min(1, "Full name is required"),
   phone: z.string().nullish().transform(value => value?.trim().replace(/[\s()-]/g, "") || undefined).refine(
-    value => value === undefined || /^(?:\d{10}|\+[1-9]\d{6,14})$/.test(value),
-    "Please enter a valid phone number",
+    value => value === undefined || isValidPhoneNumber(value),
+    PHONE_NUMBER_VALIDATION_MESSAGE,
   ),
   email: z.string().min(1, "Email address is required").email("Invalid email address"),
 });

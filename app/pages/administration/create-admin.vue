@@ -6,6 +6,7 @@ import { ICONS } from "~/config/icons";
 import { useAdminStore } from "~/stores/admin";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 definePageMeta({
   layout: "dashboard",
@@ -23,7 +24,7 @@ const formRef = ref<InstanceType<typeof UForm> | null>(null);
 
 const schema = z.object({
   fullName: z.string().min(1, "Full name is required"),
-  phoneNumber: z.string().trim().refine(value => !value || /^[0-9+\-\s]{7,20}$/.test(value), "Phone number format is invalid."),
+  phoneNumber: z.string().trim().refine(value => !value || isValidPhoneNumber(value), PHONE_NUMBER_VALIDATION_MESSAGE),
   email: z.string().min(1, "Email is required"),
   adminRoleId: z.string().min(1, "Admin role is required"),
   isActive: z.boolean(),

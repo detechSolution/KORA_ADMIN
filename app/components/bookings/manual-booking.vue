@@ -13,6 +13,7 @@ import { useBookingStore } from "~/stores/booking";
 import { useMembershipStore } from "~/stores/membership";
 import { availableBookingTickets } from "~/utils/booking-lines";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 const steps: StepItem[] = [
   { label: "Client & Service", description: "Client and schedule" },
@@ -67,7 +68,10 @@ const bookingSchema = z
     selectedUserId: z.number().optional(),
     fullName: z.string().optional(),
     email: z.string().optional(),
-    phoneNumber: z.string().optional(),
+    phoneNumber: z.string().optional().refine(
+      value => !value?.trim() || isValidPhoneNumber(value),
+      PHONE_NUMBER_VALIDATION_MESSAGE,
+    ),
     serviceType: z.string(),
     serviceId: z.coerce
       .number({ message: "Please select a service" })
@@ -236,7 +240,7 @@ function startNewClient(): void {
     state.fullName = query;
   if (emailQuery && !state.email && z.string().email().safeParse(query).success)
     state.email = query;
-  if (phoneQuery && !state.phoneNumber && /^[0-9+\-\s]{7,20}$/.test(query))
+  if (phoneQuery && !state.phoneNumber && isValidPhoneNumber(query))
     state.phoneNumber = query;
 }
 

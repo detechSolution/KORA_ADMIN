@@ -6,6 +6,7 @@ import { ICONS } from "~/config/icons";
 import { useAuthStore } from "~/stores/auth";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 const authStore = useAuthStore();
 const { success, error: showError } = useNotification();
@@ -16,7 +17,7 @@ const formRef = ref<InstanceType<typeof UForm> | null>(null);
 const schema = z.object({
   email: z.string().email("Invalid email address"),
   name: z.string().min(2, "Name must be at least 2 characters"),
-  phone: z.coerce.string().regex(/^\d{10}$/, "Phone number must be exactly 10 digits").optional(),
+  phone: z.coerce.string().refine(value => !value || isValidPhoneNumber(value), PHONE_NUMBER_VALIDATION_MESSAGE).optional(),
 });
 
 type ProfileForm = z.output<typeof schema>;

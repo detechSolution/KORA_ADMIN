@@ -6,6 +6,7 @@ import type { Instructor } from "~/types/instructors";
 
 import { useInstructorsStore } from "~/stores/instructors";
 import { preventInvalidNumberInput } from "~/utils/common";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 type Props = {
   open: boolean;
@@ -27,7 +28,7 @@ const loading = ref(false);
 const schema = z.object({
   fullName: z.string().min(1, "Instructor name is required"),
   email: z.string().email("Invalid email address").optional(),
-  phoneNumber: z.coerce.string().regex(/^(?:\d{10})?$/, "Phone number must be exactly 10 digits").optional(),
+  phoneNumber: z.coerce.string().refine(value => !value || isValidPhoneNumber(value), PHONE_NUMBER_VALIDATION_MESSAGE).optional(),
   bio: z.string().optional(),
   isActive: z.boolean(),
 });

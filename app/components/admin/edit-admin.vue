@@ -8,6 +8,7 @@ import { useNotification } from "~/composables/use-notification";
 import { useAdminStore } from "~/stores/admin";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 type Props = {
   open: boolean;
@@ -29,7 +30,7 @@ const formRef = ref<InstanceType<typeof UForm> | null>(null);
 
 const schema = z.object({
   fullName: z.string().min(1, "Admin name is required"),
-  phoneNumber: z.string().trim().refine(value => !value || /^[0-9+\-\s]{7,20}$/.test(value), "Phone number format is invalid."),
+  phoneNumber: z.string().trim().refine(value => !value || isValidPhoneNumber(value), PHONE_NUMBER_VALIDATION_MESSAGE),
   email: z.email("Email address is required"),
   adminRoleId: z.string().min(1, "Role is required"),
   isActive: z.boolean(),

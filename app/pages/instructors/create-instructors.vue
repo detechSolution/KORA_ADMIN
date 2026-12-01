@@ -6,6 +6,7 @@ import { ICONS } from "~/config/icons";
 import { useInstructorsStore } from "~/stores/instructors";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 definePageMeta({
   layout: "dashboard",
@@ -24,7 +25,7 @@ const formRef = ref<InstanceType<typeof UForm> | null>(null);
 const schema = z.object({
   fullName: z.string().min(2, "Full name is required"),
   email: z.string().email("Invalid email address"),
-  phoneNumber: z.coerce.string().regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
+  phoneNumber: z.coerce.string().refine(isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE),
   bio: z.string().min(10, "Bio is required"),
   isActive: z.boolean().default(true),
 });

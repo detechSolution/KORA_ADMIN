@@ -8,6 +8,7 @@ import { useNotification } from "~/composables/use-notification";
 import { useMembershipStore } from "~/stores/membership";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
+import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 type Props = {
   open: boolean;
@@ -29,7 +30,7 @@ const formRef = ref<InstanceType<typeof UForm> | null>(null);
 
 const schema = z.object({
   fullName: z.string().min(1, "Full name is required"),
-  phoneNumber: z.coerce.string().regex(/^\d{10}$/, "Phone number must be exactly 10 digits"),
+  phoneNumber: z.coerce.string().refine(isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE),
   email: z.string().email(),
 });
 
