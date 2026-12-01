@@ -1,6 +1,7 @@
 export type MemberGuestOptionType
   = | "membership_plan_user"
     | "pass_user"
+    | "invited_guest"
     | "member"
     | "guest"
     | "user"

@@ -1,5 +1,6 @@
 export type ManualBookingClient
   = | { kind: "existing"; memberId: number }
+    | { kind: "existing"; userId: number }
     | { kind: "new"; fullName: string; email: string; phoneNumber?: string };
 
 export type CreateManualBookingPayload = {

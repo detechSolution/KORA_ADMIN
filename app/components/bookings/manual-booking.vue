@@ -38,6 +38,8 @@ const overviewRef = ref<{
 const state = reactive({
   clientKind: "" as "existing" | "new" | "",
   selectedMemberId: undefined as number | undefined,
+  selectedUserId: undefined as number | undefined,
+  selectedClientUserId: undefined as number | undefined,
   clientName: "",
   fullName: "",
   email: "",
@@ -62,6 +64,7 @@ const bookingSchema = z
   .object({
     clientKind: z.string(),
     selectedMemberId: z.number().optional(),
+    selectedUserId: z.number().optional(),
     fullName: z.string().optional(),
     email: z.string().optional(),
     phoneNumber: z.string().optional(),
@@ -75,7 +78,11 @@ const bookingSchema = z
     time: z.string().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.clientKind === "existing" && !data.selectedMemberId) {
+    if (
+      data.clientKind === "existing"
+      && !data.selectedMemberId
+      && !data.selectedUserId
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["selectedMemberId"],
@@ -192,20 +199,21 @@ watch(searchTerm, (term) => {
 });
 
 const selectedClient = computed(() =>
-  clientResults.value.find(item => item.memberId === state.selectedMemberId),
+  clientResults.value.find(item => item.userId === state.selectedClientUserId),
 );
 const needsNewClient = computed(() => state.clientKind === "new");
 
 function chooseClient(client: MemberBookingOption): void {
-  if (!client.memberId) {
+  if (!client.userId) {
     showError({
-      message:
-        "This account does not have a booking profile. Please add them as a new client or contact support.",
+      message: "This client cannot be selected. Try searching again or contact support.",
     });
     return;
   }
   state.clientKind = "existing";
-  state.selectedMemberId = client.memberId;
+  state.selectedMemberId = client.memberId ?? undefined;
+  state.selectedUserId = client.memberId ? undefined : client.userId;
+  state.selectedClientUserId = client.userId;
   state.clientName = client.fullName;
   state.fullName = client.fullName;
   state.email = client.email ?? "";
@@ -215,6 +223,8 @@ function chooseClient(client: MemberBookingOption): void {
 function startNewClient(): void {
   state.clientKind = "new";
   state.selectedMemberId = undefined;
+  state.selectedUserId = undefined;
+  state.selectedClientUserId = undefined;
   state.clientName = "";
   const query = searchTerm.value.trim();
   const emailQuery = query.includes("@");
@@ -238,6 +248,8 @@ function changeClient(): void {
   }
   state.clientKind = "";
   state.selectedMemberId = undefined;
+  state.selectedUserId = undefined;
+  state.selectedClientUserId = undefined;
   state.clientName = "";
 }
 
@@ -264,11 +276,22 @@ function clientTypeLabel(type: string): string {
   const names: Record<string, string> = {
     membership_plan_user: "Member",
     pass_user: "Pass holder",
+    invited_guest: "Invited guest",
     member: "Member",
     guest: "Guest",
     user: "Walk-in",
   };
   return names[type] ?? "Client";
+}
+
+function selectedExistingClientPayload() {
+  if (state.selectedMemberId) {
+    return { kind: "existing" as const, memberId: state.selectedMemberId };
+  }
+  if (state.selectedUserId) {
+    return { kind: "existing" as const, userId: state.selectedUserId };
+  }
+  throw new Error("Select an existing client before creating the booking.");
 }
 
 function formatDate(value: string | null): string {
@@ -298,7 +321,7 @@ async function createBooking(): Promise<void> {
     const payload: CreateManualBookingPayload = {
       client:
         state.clientKind === "existing"
-          ? { kind: "existing", memberId: state.selectedMemberId! }
+          ? selectedExistingClientPayload()
           : {
               kind: "new",
               fullName: state.fullName.trim(),
