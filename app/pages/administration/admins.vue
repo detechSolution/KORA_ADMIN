@@ -38,9 +38,10 @@ const state = reactive({
 const loadingAdmins = ref(false);
 const admins = computed(() => adminStore.admins);
 const isAdminDrawerOpen = ref(false);
-const selectedAdmin = ref<SystemAdmin | null>(null);
+const isMembershipDrawerOpen = ref(false);
+const selectedAdmin = ref<Admin | null>(null);
 const { can } = usePermission();
-function openAdminDrawer(admin: SystemAdmin): void {
+function openAdminDrawer(admin: Admin): void {
   selectedAdmin.value = admin;
   isAdminDrawerOpen.value = true;
 }
@@ -50,8 +51,23 @@ function closeAdminDrawer(): void {
   selectedAdmin.value = null;
 }
 
+function openMembershipDrawer(admin: Admin): void {
+  selectedAdmin.value = admin;
+  isMembershipDrawerOpen.value = true;
+}
+
+function closeMembershipDrawer(): void {
+  isMembershipDrawerOpen.value = false;
+  selectedAdmin.value = null;
+}
+
 async function handleAdminUpdated(): Promise<void> {
   closeAdminDrawer();
+  await fetchAdmins();
+}
+
+async function handleMembershipUpdated(): Promise<void> {
+  closeMembershipDrawer();
   await fetchAdmins();
 }
 
@@ -245,6 +261,12 @@ onMounted(() => {
                   onSelect: () => openAdminDrawer(row.original),
                   class: 'cursor-pointer',
                 },
+                {
+                  label: 'Add Membership Plan',
+                  disabled: !can(PERMISSIONS_ADMINISTRATION.ADMINS_UPDATE),
+                  onSelect: () => openMembershipDrawer(row.original),
+                  class: 'cursor-pointer',
+                },
               ]"
             >
               <base-button
@@ -271,6 +293,13 @@ onMounted(() => {
       title="Edit Admin"
       @close="closeAdminDrawer"
       @updated="handleAdminUpdated"
+    />
+
+    <members-add-membership
+      :open="isMembershipDrawerOpen"
+      :admin="selectedAdmin"
+      @close="closeMembershipDrawer"
+      @updated="handleMembershipUpdated"
     />
   </div>
 </template>

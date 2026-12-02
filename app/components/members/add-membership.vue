@@ -2,17 +2,20 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import z from "zod";
 
+import type { Admin } from "~/types/admin";
 import type { Member, MembershipPlan } from "~/types/membership";
 
 import { useNotification } from "~/composables/use-notification";
 import { ICONS } from "~/config/icons";
 import { useBookingStore } from "~/stores/booking";
+import { useAdminStore } from "~/stores/admin";
 import { useMembershipStore } from "~/stores/membership";
 import { getApiErrorMessage } from "~/utils/error";
 
 type Props = {
   open: boolean;
-  member: Member;
+  member?: Member | null;
+  admin?: Admin | null;
 };
 
 const props = defineProps<Props>();
@@ -32,6 +35,7 @@ const steps = [
   { title: "Payment" },
 ];
 const bookingStore = useBookingStore();
+const adminStore = useAdminStore();
 const membershipStore = useMembershipStore();
 const { success, error: showError } = useNotification();
 const todayDate = new Date().toLocaleDateString("en-CA");
@@ -98,6 +102,7 @@ const promoDiscount = computed(() => {
 });
 
 const totalAmount = computed(() => Math.max(0, subTotal.value - promoDiscount.value));
+const isAdminAssignment = computed(() => Boolean(props.admin));
 
 async function applyPromoCode(): Promise<void> {
   if (!state.promoCode?.trim())
@@ -165,12 +170,23 @@ async function handleSubmit(): Promise<void> {
     return;
   try {
     loading.value = true;
-    await membershipStore.updateMember(props.member.id, {
+    const payload = {
       membershipPlanOptionId: state.membershipPlanOptionId,
       subscriptionStartDate: state.subscriptionStartDate,
       paymentMethod: state.paymentMethod,
-      promoCode: appliedPromo.value?.isValid ? appliedPromo.value.code : undefined,
-    });
+    };
+    if (props.admin) {
+      await adminStore.assignMembership(props.admin.id, payload);
+    }
+    else if (props.member) {
+      await membershipStore.updateMember(props.member.id, {
+        ...payload,
+        promoCode: appliedPromo.value?.isValid ? appliedPromo.value.code : undefined,
+      });
+    }
+    else {
+      throw new Error("Choose a member or admin before assigning a membership.");
+    }
     success({ message: "Membership added successfully" });
     emit("updated");
     emit("close");
@@ -318,7 +334,7 @@ watch(
             </div>
 
             <!-- Promo code -->
-            <div class="flex gap-2 flex-row items-end">
+              <div v-if="!isAdminAssignment" class="flex gap-2 flex-row items-end">
               <div class="relative w-full">
                 <base-input
                   v-model="state.promoCode"

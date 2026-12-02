@@ -420,7 +420,7 @@ async function createBooking(): Promise<void> {
                 </p>
                 <base-badge v-if="selectedClient" class="mt-2">
                   {{
-                    clientTypeLabel(selectedClient.type)
+                    selectedClient.role
                   }}
                 </base-badge>
               </div>
@@ -514,7 +514,7 @@ async function createBooking(): Promise<void> {
                   <span class="min-w-0">
                     <span class="flex flex-wrap items-center gap-2 font-medium">{{ client.fullName }}
                       <base-badge>{{
-                        clientTypeLabel(client.type)
+                        client.role
                       }}</base-badge></span>
                     <span class="block text-xs text-stone-500">{{ client.phoneNumber || "No phone" }} |
                       {{ client.email || "No email"

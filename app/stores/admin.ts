@@ -132,6 +132,26 @@ export const useAdminStore = defineStore("admin", () => {
     }
   };
 
+  const assignMembership = async (
+    adminId: number,
+    payload: {
+      membershipPlanOptionId: number;
+      subscriptionStartDate: string;
+      paymentMethod: string;
+    },
+  ): Promise<void> => {
+    try {
+      await http.post(
+        API_ENDPOINTS.SYSTEM_ADMIN.ADMINS.ASSIGN_MEMBERSHIP(adminId),
+        payload,
+      );
+    }
+    catch (error) {
+      console.error("Failed to assign membership to admin:", error);
+      throw error;
+    }
+  };
+
   return {
     roles,
     rolesCatalog,
@@ -143,5 +163,6 @@ export const useAdminStore = defineStore("admin", () => {
     fetchAdmins,
     createAdmin,
     updateAdmin,
+    assignMembership,
   };
 });

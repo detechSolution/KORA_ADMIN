@@ -150,6 +150,7 @@ export const API_ENDPOINTS = {
       GET_ADMINS: "/api/v1/administration/admins",
       CREATE_ADMIN: "/api/v1/administration/admins",
       UPDATE: (id: number) => `/api/v1/administration/admins/${id}`,
+      ASSIGN_MEMBERSHIP: (id: number) => `/api/v1/administration/admins/${id}/membership-plan`,
     },
   },
 } as const;
