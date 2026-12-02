@@ -261,6 +261,7 @@ onMounted(() => {
         :total="admins.pagination.total"
         :items-per-page="admins.pagination.itemsPerPage"
         :disabled="loadingAdmins"
+        @update:page="(page) => { pagination.page = page; fetchAdmins(); }"
       />
     </div>
 
