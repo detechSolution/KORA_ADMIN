@@ -143,7 +143,7 @@ function getConfirmationMessage(
   if (impact.priceOrFrequencyChanged) {
     effects.push("price and frequency changes apply to new buyers only");
   }
-  return `This change affects ${memberCount} current member${memberCount === 1 ? "" : "s"}: ${effects.join("; ")}. Are you sure you want to continue?`;
+  return `This change affects ${memberCount} member${memberCount === 1 ? "" : "s"}: ${effects.join("; ")}. Are you sure you want to continue?`;
 }
 
 const state = reactive<Partial<EditPlanSchema>>({
