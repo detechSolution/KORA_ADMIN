@@ -68,10 +68,7 @@ const bookingSchema = z
     selectedUserId: z.number().optional(),
     fullName: z.string().optional(),
     email: z.string().optional(),
-    phoneNumber: z.string().optional().refine(
-      value => !value?.trim() || isValidPhoneNumber(value),
-      PHONE_NUMBER_VALIDATION_MESSAGE,
-    ),
+    phoneNumber: z.string().optional(),
     serviceType: z.string(),
     serviceId: z.coerce
       .number({ message: "Please select a service" })
@@ -109,6 +106,13 @@ const bookingSchema = z
           code: z.ZodIssueCode.custom,
           path: ["email"],
           message: "Enter a valid email address",
+        });
+      }
+      if (data.phoneNumber?.trim() && !isValidPhoneNumber(data.phoneNumber)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["phoneNumber"],
+          message: PHONE_NUMBER_VALIDATION_MESSAGE,
         });
       }
     }

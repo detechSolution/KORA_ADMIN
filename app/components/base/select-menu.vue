@@ -295,7 +295,6 @@ const selectedOption = computed(() =>
               </p>
             </div>
           </div>
-          {{ console.log("item", item) }}
           <div class="flex shrink-0 items-center gap-3">
             <span
               v-if="isRichOption(item) && item.meta"

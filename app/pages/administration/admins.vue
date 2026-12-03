@@ -4,7 +4,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import type { Admin } from "~/types/admin";
 
 import { ICONS } from "~/config/icons";
-import { PERMISSIONS_ADMINISTRATION } from "~/config/permissions";
+import { PERMISSIONS_ADMINISTRATION, PERMISSIONS_MEMBERSHIP_PLANS } from "~/config/permissions";
 import { useAdminStore } from "~/stores/admin";
 import { formatDate } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
@@ -230,7 +230,6 @@ onMounted(() => {
         <template #fullName-cell="{ row }">
           <div class="flex items-center gap-2">
             <base-avatar
-              :src="row.original.avatar"
               :alt="row.original.fullName || 'Unknown'"
               size="sm"
             />
@@ -263,7 +262,8 @@ onMounted(() => {
                 },
                 {
                   label: 'Add Membership Plan',
-                  disabled: !can(PERMISSIONS_ADMINISTRATION.ADMINS_UPDATE),
+                  disabled: !can(PERMISSIONS_ADMINISTRATION.ADMINS_UPDATE)
+                    || !can(PERMISSIONS_MEMBERSHIP_PLANS.VIEW),
                   onSelect: () => openMembershipDrawer(row.original),
                   class: 'cursor-pointer',
                 },

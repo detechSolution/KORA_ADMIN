@@ -43,7 +43,7 @@ const todayDate = new Date().toLocaleDateString("en-CA");
 const currentStep = ref(0);
 const loading = ref(false);
 const promoLoading = ref(false);
-const formRef = ref<InstanceType<typeof UForm> | null>(null);
+const formRef = ref<{ validate: () => Promise<unknown> } | null>(null);
 
 const appliedPromo = ref<{ code: string; type: string; amount: number; isValid: boolean } | null>(null);
 
@@ -168,12 +168,17 @@ async function handleSubmit(): Promise<void> {
   const isValid = await validateCurrentStep();
   if (!isValid)
     return;
+  const membershipPlanOptionId = state.membershipPlanOptionId;
+  const subscriptionStartDate = state.subscriptionStartDate;
+  const paymentMethod = state.paymentMethod;
+  if (!membershipPlanOptionId || !subscriptionStartDate || !paymentMethod)
+    return;
   try {
     loading.value = true;
     const payload = {
-      membershipPlanOptionId: state.membershipPlanOptionId,
-      subscriptionStartDate: state.subscriptionStartDate,
-      paymentMethod: state.paymentMethod,
+      membershipPlanOptionId,
+      subscriptionStartDate,
+      paymentMethod,
     };
     if (props.admin) {
       await adminStore.assignMembership(props.admin.id, payload);
