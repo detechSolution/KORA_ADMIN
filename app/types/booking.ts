@@ -11,6 +11,7 @@ export type CreateManualBookingPayload = {
   roomType?: "private" | "shared";
   promoCode?: string;
   paymentMethod: string;
+  confirmFreezeChange?: boolean;
 };
 
 export type CreateManualBookingItem = { id: number; name: string; type: string; quantity?: number };

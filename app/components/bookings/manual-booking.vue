@@ -12,7 +12,7 @@ import { SESSION_TYPE } from "~/config/constants";
 import { useBookingStore } from "~/stores/booking";
 import { useMembershipStore } from "~/stores/membership";
 import { availableBookingTickets } from "~/utils/booking-lines";
-import { getApiErrorMessage } from "~/utils/error";
+import { getApiErrorMessage, isApiError } from "~/utils/error";
 import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 const steps: StepItem[] = [
@@ -35,6 +35,15 @@ const formRef = ref<{ validate: () => Promise<void> } | null>(null);
 const overviewRef = ref<{
   appliedPromo?: { code: string; isValid: boolean } | null;
 } | null>(null);
+const freezeConfirmation = ref<{
+  memberName: string;
+  startsOn: string;
+  endsOn: string;
+  freezeEndsOn: string;
+  cancelsFreeze: boolean;
+} | null>(null);
+const pendingBookingPayload = ref<CreateManualBookingPayload | null>(null);
+const freezeChangeConfirmed = ref(false);
 
 const state = reactive({
   clientKind: "" as "existing" | "new" | "",
@@ -209,7 +218,27 @@ watch(searchTerm, (term) => {
 const selectedClient = computed(() =>
   clientResults.value.find(item => item.userId === state.selectedClientUserId),
 );
+const selectedFreeze = computed(() =>
+  selectedClient.value?.membershipFreezes?.find(freeze =>
+    freeze.startsOn <= state.date
+    && freeze.endsOn >= state.date,
+  ),
+);
 const needsNewClient = computed(() => state.clientKind === "new");
+
+watch(
+  () => [
+    state.selectedClientUserId,
+    state.date,
+    state.resolvedItemId,
+    state.resolvedItemType,
+  ],
+  () => {
+    freezeChangeConfirmed.value = false;
+    freezeConfirmation.value = null;
+    pendingBookingPayload.value = null;
+  },
+);
 
 function chooseClient(client: MemberBookingOption): void {
   if (!client.userId) {
@@ -264,6 +293,20 @@ function changeClient(): void {
 async function handleNext(): Promise<void> {
   try {
     await formRef.value?.validate();
+    const freeze = selectedFreeze.value;
+    if (freeze && !freezeChangeConfirmed.value) {
+      const bookingDay = new Date(`${state.date}T00:00:00.000Z`);
+      bookingDay.setUTCDate(bookingDay.getUTCDate() - 1);
+      const freezeEndsOn = bookingDay.toISOString().slice(0, 10);
+      freezeConfirmation.value = {
+        memberName: selectedClient.value?.fullName ?? "This member",
+        startsOn: freeze.startsOn,
+        endsOn: freeze.endsOn,
+        freezeEndsOn,
+        cancelsFreeze: freezeEndsOn < freeze.startsOn,
+      };
+      return;
+    }
     if (needsNewClient.value) {
       state.fullName = state.fullName.trim();
       state.email = state.email.trim();
@@ -305,14 +348,85 @@ function selectedExistingClientPayload() {
 function formatDate(value: string | null): string {
   if (!value)
     return "";
-  return new Date(value).toLocaleDateString("en-US", {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 }
 
+function getFreezeConfirmation(error: unknown) {
+  if (!isApiError(error) || error.status !== 409
+    || error.data?.code !== "MEMBERSHIP_FREEZE_CONFIRMATION_REQUIRED")
+    return null;
+
+  const value = error.data.freezeChange;
+  if (!value || typeof value !== "object")
+    return null;
+
+  const change = value as Record<string, unknown>;
+  if (
+    typeof change.memberName !== "string"
+    || typeof change.startsOn !== "string"
+    || typeof change.endsOn !== "string"
+    || typeof change.freezeEndsOn !== "string"
+    || typeof change.cancelsFreeze !== "boolean"
+  )
+    return null;
+
+  return {
+    memberName: change.memberName,
+    startsOn: change.startsOn,
+    endsOn: change.endsOn,
+    freezeEndsOn: change.freezeEndsOn,
+    cancelsFreeze: change.cancelsFreeze,
+  };
+}
+
+const freezeConfirmationMessage = computed(() => {
+  const change = freezeConfirmation.value;
+  if (!change)
+    return "";
+  const range = `${formatDate(change.startsOn)} – ${formatDate(change.endsOn)}`;
+  const effect = change.cancelsFreeze
+    ? "This booking cancels the freeze."
+    : `This booking ends the freeze on ${formatDate(change.freezeEndsOn)}.`;
+  return `${change.memberName}'s membership is frozen ${range}. ${effect} Continue?`;
+});
+
+async function submitBooking(payload: CreateManualBookingPayload): Promise<void> {
+  await bookingStore.createManualBooking(payload);
+  freezeConfirmation.value = null;
+  pendingBookingPayload.value = null;
+  success({ message: "Booking created successfully!" });
+  await router.push("/bookings/bookings-list");
+}
+
+async function confirmFreezeChange(): Promise<void> {
+  const payload = pendingBookingPayload.value;
+  if (!payload) {
+    freezeChangeConfirmed.value = true;
+    freezeConfirmation.value = null;
+    currentStep.value = 1;
+    return;
+  }
+  loading.value = true;
+  try {
+    await submitBooking({ ...payload, confirmFreezeChange: true });
+  }
+  catch (error) {
+    showError({
+      message: getApiErrorMessage(error, "Failed to create booking"),
+    });
+  }
+  finally {
+    loading.value = false;
+  }
+}
+
 async function createBooking(): Promise<void> {
+  let attemptedPayload: CreateManualBookingPayload | null = null;
   try {
     const bookingValidation = bookingSchema.safeParse(state);
     if (!bookingValidation.success) {
@@ -353,12 +467,18 @@ async function createBooking(): Promise<void> {
         ? overviewRef.value.appliedPromo.code
         : undefined,
       paymentMethod: state.paymentMethod,
+      confirmFreezeChange: freezeChangeConfirmed.value || undefined,
     };
-    await bookingStore.createManualBooking(payload);
-    success({ message: "Booking created successfully!" });
-    await router.push("/bookings/bookings-list");
+    attemptedPayload = payload;
+    await submitBooking(payload);
   }
   catch (error) {
+    const confirmation = getFreezeConfirmation(error);
+    if (confirmation && attemptedPayload) {
+      pendingBookingPayload.value = attemptedPayload;
+      freezeConfirmation.value = confirmation;
+      return;
+    }
     showError({
       message: getApiErrorMessage(error, "Failed to create booking"),
     });
@@ -596,5 +716,32 @@ async function createBooking(): Promise<void> {
         </div>
       </UForm>
     </div>
+
+    <base-modal
+      :open="Boolean(freezeConfirmation)"
+      title="Membership freeze warning"
+      :description="freezeConfirmationMessage"
+      :modal-width="520"
+      dismissible
+      @close="freezeConfirmation = null; pendingBookingPayload = null"
+    >
+      <div class="flex justify-end gap-2 p-6">
+        <base-button
+          variant="outline"
+          :disabled="loading"
+          @click="freezeConfirmation = null; pendingBookingPayload = null"
+        >
+          Cancel
+        </base-button>
+        <base-button
+          variant="solid"
+          :loading="loading"
+          :disabled="loading"
+          @click="confirmFreezeChange"
+        >
+          Continue
+        </base-button>
+      </div>
+    </base-modal>
   </div>
 </template>

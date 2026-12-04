@@ -23,6 +23,10 @@ export type MemberBookingOption = {
   passName: string | null;
   startDate: string | null;
   endDate: string | null;
+  membershipFreezes?: Array<{
+    startsOn: string;
+    endsOn: string;
+  }>;
   membershipBenefits?: Record<string, number>;
   guestBenefits?: Record<string, number>;
   passBenefits?: Record<string, number>;
