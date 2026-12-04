@@ -52,8 +52,16 @@ function closeAdminDrawer(): void {
 }
 
 function openMembershipDrawer(admin: Admin): void {
+  if (hasCurrentOrUpcomingMembership(admin))
+    return;
   selectedAdmin.value = admin;
   isMembershipDrawerOpen.value = true;
+}
+
+function hasCurrentOrUpcomingMembership(admin: Admin): boolean {
+  const endDate = admin.member?.subscriptionEndDate;
+  const today = new Date().toLocaleDateString("en-CA");
+  return Boolean(admin.member?.membershipPlanId && endDate && endDate >= today);
 }
 
 function closeMembershipDrawer(): void {
@@ -263,7 +271,8 @@ onMounted(() => {
                 {
                   label: 'Add Membership Plan',
                   disabled: !can(PERMISSIONS_ADMINISTRATION.ADMINS_UPDATE)
-                    || !can(PERMISSIONS_MEMBERSHIP_PLANS.VIEW),
+                    || !can(PERMISSIONS_MEMBERSHIP_PLANS.VIEW)
+                    || hasCurrentOrUpcomingMembership(row.original),
                   onSelect: () => openMembershipDrawer(row.original),
                   class: 'cursor-pointer',
                 },

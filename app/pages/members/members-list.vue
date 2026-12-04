@@ -102,6 +102,12 @@ function hasSubscriptionStarted(startDate?: string | null): boolean {
   return Boolean(startDate && new Date(`${startDate}T00:00:00`) <= new Date());
 }
 
+function hasCurrentOrUpcomingMembership(member: any): boolean {
+  const endDate = getDateOnly(member?.subscriptionEndDate ?? "");
+  const today = new Date().toLocaleDateString("en-CA");
+  return Boolean(member?.membershipPlanId && endDate && endDate >= today);
+}
+
 async function fetchMembers(): Promise<void> {
   try {
     const search = state.value.search.trim();
@@ -350,7 +356,10 @@ onMounted(async () => {
                   onSelect: () => openDetailModal(row.original),
                   class: 'cursor-pointer',
                 },
-                !row.original?.isActive && !row.original?.isFrozen && can(PERMISSIONS_MEMBERS.UPDATE) && {
+                !row.original?.isActive
+                  && !row.original?.isFrozen
+                  && !hasCurrentOrUpcomingMembership(row.original)
+                  && can(PERMISSIONS_MEMBERS.UPDATE) && {
                   label: 'Add Membership',
                   onSelect: () => openAddMembershipDrawer(row.original),
                   class: 'cursor-pointer',

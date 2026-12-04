@@ -8,6 +8,12 @@ export type Admin = {
   adminRole?: {
     name: string;
   };
+  member?: {
+    membershipPlanId?: number | null;
+    membershipPlan?: { name: string } | null;
+    subscriptionStartDate?: string | null;
+    subscriptionEndDate?: string | null;
+  } | null;
   createdAt?: string;
   updatedAt?: string;
 };
