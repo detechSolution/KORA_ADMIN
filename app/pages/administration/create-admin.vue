@@ -160,6 +160,9 @@ onMounted(() => {
               off-label="Inactive"
               color="base"
             />
+            <p class="-mt-3 text-xs text-stone-500">
+              Inactive blocks Admin Portal access. Client account and membership access remain separate.
+            </p>
             <div class="flex justify-end">
               <base-button
                 variant="solid"

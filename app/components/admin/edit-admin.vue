@@ -175,6 +175,9 @@ watch(
             on-label="Active"
             off-label="Inactive"
           />
+          <p class="-mt-3 text-xs text-stone-500">
+            Inactive blocks Admin Portal access. Client account and membership access remain separate.
+          </p>
         </div>
       </div>
 
