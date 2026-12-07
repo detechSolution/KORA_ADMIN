@@ -68,6 +68,7 @@ const koraAreaOptions = [
   { label: "Strength space", value: "Strength space" },
   { label: "Recovery space", value: "Recovery space" },
   { label: "Courtyard", value: "Courtyard" },
+  { label: "External", value: "External" },
 ];
 
 const sessionStatusOption = [
