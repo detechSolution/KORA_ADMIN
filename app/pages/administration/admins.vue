@@ -6,7 +6,7 @@ import type { Admin } from "~/types/admin";
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_ADMINISTRATION, PERMISSIONS_MEMBERSHIP_PLANS } from "~/config/permissions";
 import { useAdminStore } from "~/stores/admin";
-import { formatDate } from "~/utils/common";
+import { formatDate, formatShortDate } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 definePageMeta({
@@ -64,6 +64,16 @@ function hasCurrentOrUpcomingMembership(admin: Admin): boolean {
   return Boolean(admin.member?.membershipPlanId && endDate && endDate >= today);
 }
 
+function currentMembershipHint(admin: Admin): string | null {
+  if (!hasCurrentOrUpcomingMembership(admin))
+    return null;
+
+  const planName = admin.member?.membershipPlan?.name ?? "a membership plan";
+  const endDate = admin.member?.subscriptionEndDate;
+  return endDate
+    ? `Already has ${planName} until ${formatShortDate(endDate)}`
+    : null;
+}
 function closeMembershipDrawer(): void {
   isMembershipDrawerOpen.value = false;
   selectedAdmin.value = null;
@@ -270,6 +280,7 @@ onMounted(() => {
                 },
                 {
                   label: 'Add Membership Plan',
+                  tooltip: currentMembershipHint(row.original) ?? undefined,
                   disabled: !can(PERMISSIONS_ADMINISTRATION.ADMINS_UPDATE)
                     || !can(PERMISSIONS_MEMBERSHIP_PLANS.VIEW)
                     || hasCurrentOrUpcomingMembership(row.original),

@@ -7,6 +7,7 @@ type DropdownItem = {
   label?: string;
   icon?: string;
   disabled?: boolean;
+  tooltip?: string;
   onSelect?: (event: Event) => void;
   [key: string]: any;
 };
@@ -42,6 +43,17 @@ const menuItems = computed(() => props.items);
     :ui="props.menuUi"
     :disabled="props.disabled"
   >
+    <template #item-label="{ item }">
+      <UTooltip
+        v-if="item.tooltip"
+        :delay-duration="0"
+        :text="item.tooltip"
+        arrow
+      >
+        <span>{{ item.label }}</span>
+      </UTooltip>
+      <template v-else>{{ item.label }}</template>
+    </template>
     <slot>
       <UButton
         :icon="props.icon"
