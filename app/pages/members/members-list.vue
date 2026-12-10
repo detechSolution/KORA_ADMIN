@@ -6,7 +6,7 @@ import { usePagination } from "~/composables/use-pagination";
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_MEMBERS } from "~/config/permissions";
 import { useMembershipStore } from "~/stores/membership";
-import { formatDate } from "~/utils/common";
+import { formatDate, getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 definePageMeta({
@@ -83,8 +83,8 @@ const state = ref({
     start: null as string | null,
     end: null as string | null,
   },
-  status: null,
-  type: null,
+  status: null as string | null,
+  type: null as string | null,
 });
 
 const members = computed(() => membersStore.members);
@@ -99,13 +99,29 @@ function getDateOnly(value: string): string {
 }
 
 function hasSubscriptionStarted(startDate?: string | null): boolean {
-  return Boolean(startDate && new Date(`${startDate}T00:00:00`) <= new Date());
+  return Boolean(startDate && getDateOnly(startDate) <= getNepalDateString());
 }
 
 function hasCurrentOrUpcomingMembership(member: any): boolean {
+  const startDate = getDateOnly(member?.subscriptionStartDate ?? "");
   const endDate = getDateOnly(member?.subscriptionEndDate ?? "");
-  const today = new Date().toLocaleDateString("en-CA");
-  return Boolean(member?.membershipPlanId && endDate && endDate >= today);
+  return Boolean(
+    member?.membershipPlanId
+    && member?.membershipPlanOptionId
+    && startDate
+    && endDate
+    && endDate >= getNepalDateString(),
+  );
+}
+
+function memberTypeLabel(member: any): string {
+  if (member?.user?.role === "guest")
+    return "Guest";
+  if (hasCurrentOrUpcomingMembership(member))
+    return "Member";
+  return member?.user?.role === "member" || member?.user?.role === "user"
+    ? "User"
+    : member?.user?.role ?? "User";
 }
 
 async function fetchMembers(): Promise<void> {
@@ -165,9 +181,9 @@ function closeDetailModal(): void {
 function clearFilters(): void {
   state.value = {
     search: "",
-    status: null,
+    status: null as string | null,
     dateRange: { start: null, end: null },
-    type: null,
+    type: null as string | null,
   };
 
   pagination.value.page = 1;
@@ -190,20 +206,24 @@ const router = useRouter();
 onMounted(async () => {
   const startDate = getQueryValue(route.query.startDate);
   const memberName = getQueryValue(route.query.name);
+  const type = getQueryValue(route.query.type);
 
   if (startDate)
     state.value.dateRange.start = getDateOnly(startDate);
   if (memberName)
     state.value.search = memberName;
+  if (typeOptions.some(option => option.value === type))
+    state.value.type = type;
 
   await fetchMembers();
 
-  if (startDate || memberName) {
+  if (startDate || memberName || type) {
     await router.replace({
       query: {
         ...route.query,
         startDate: undefined,
         name: undefined,
+        type: undefined,
       },
     });
   }
@@ -324,8 +344,8 @@ onMounted(async () => {
 
         <template #type-cell="{ row }">
           <div class="flex items-center gap-2">
-            <base-badge :status="row.original?.user?.role">
-              {{ row.original?.user?.role }}
+            <base-badge :status="memberTypeLabel(row.original).toLowerCase()">
+              {{ memberTypeLabel(row.original) }}
             </base-badge>
           </div>
         </template>

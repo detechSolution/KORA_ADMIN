@@ -207,7 +207,7 @@ const kpiData = computed(() => [
     title: "Total Members",
     icon: ICONS.USERS,
     value: analyticsData.value.totalMembers,
-    link: { path: "/members/members-list" },
+    link: { path: "/members/members-list", query: { type: "member" } },
   },
   {
     title: "Today's Net Revenue",
