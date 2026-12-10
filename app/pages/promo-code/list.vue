@@ -17,6 +17,7 @@ definePageMeta({
 const statusOptions = [
   { label: "Active", value: "active" },
   { label: "Inactive", value: "inactive" },
+  { label: "Expired", value: "expired" },
 ];
 
 const columns = [
@@ -117,6 +118,21 @@ function hasActiveFilters(): boolean {
 function openEditDrawer(promoCode: PromoCode): void {
   selectedPromoCode.value = promoCode;
   editDrawerOpen.value = true;
+}
+
+function getPromoCodeStatus(promoCode: PromoCode): "active" | "inactive" | "expired" {
+  return promoCode.status ?? (promoCode.isActive ? "active" : "inactive");
+}
+
+function getPromoCodeStatusLabel(promoCode: PromoCode): string {
+  const status = getPromoCodeStatus(promoCode);
+  return status.charAt(0).toUpperCase() + status.slice(1);
+}
+
+function getPromoCodeStatusColor(promoCode: PromoCode): "emerald" | "red" | "muted" {
+  const status = getPromoCodeStatus(promoCode);
+  if (status === "expired") return "muted";
+  return status === "active" ? "emerald" : "red";
 }
 
 function closeEditDrawer(): void {
@@ -233,8 +249,8 @@ onMounted(() => {
         </template>
 
         <template #isActive-cell="{ row }">
-          <base-badge :color="row.original.isActive ? 'emerald' : 'red'">
-            {{ row.original.isActive ? "Active" : "Inactive" }}
+          <base-badge :color="getPromoCodeStatusColor(row.original)">
+            {{ getPromoCodeStatusLabel(row.original) }}
           </base-badge>
         </template>
 
