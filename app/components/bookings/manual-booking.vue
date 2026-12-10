@@ -323,7 +323,28 @@ function handleBack(): void {
   currentStep.value = 0;
 }
 
-function clientTypeLabel(type: string): string {
+function getPassStatusLabel(client: Pick<MemberBookingOption, "passStatusLabel" | "passName" | "endDate"> | null | undefined): string | null {
+  if (!client)
+    return null;
+  if (client.passStatusLabel)
+    return client.passStatusLabel;
+  if (!client.passName || !client.endDate)
+    return null;
+  const dateParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kathmandu",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const today = `${dateParts.find(part => part.type === "year")?.value}-${dateParts.find(part => part.type === "month")?.value}-${dateParts.find(part => part.type === "day")?.value}`;
+  return client.endDate.slice(0, 10) < today
+    ? `${client.passName} ended ${formatDate(client.endDate)}`
+    : null;
+}
+
+function clientTypeLabel(type: string, passStatusLabel?: string | null): string {
+  if (passStatusLabel)
+    return "Walk-in";
   const names: Record<string, string> = {
     membership_plan_user: "Member",
     pass_user: "Pass holder",
@@ -331,6 +352,7 @@ function clientTypeLabel(type: string): string {
     member: "Member",
     guest: "Guest",
     user: "Walk-in",
+    system_user: "System User",
   };
   return names[type] ?? "Client";
 }
@@ -539,12 +561,14 @@ async function createBooking(): Promise<void> {
                     selectedClient?.membershipPlanName
                       || selectedClient?.passName
                   }}
-                  <span v-if="selectedClient?.endDate">
+                  <span v-if="getPassStatusLabel(selectedClient)">
+                    {{ getPassStatusLabel(selectedClient) }}</span>
+                  <span v-else-if="selectedClient?.endDate">
                     active until {{ formatDate(selectedClient.endDate) }}</span>
                 </p>
                 <base-badge v-if="selectedClient" class="mt-2">
                   {{
-                    selectedClient.role
+                    clientTypeLabel(selectedClient.type, getPassStatusLabel(selectedClient))
                   }}
                 </base-badge>
               </div>
@@ -638,7 +662,7 @@ async function createBooking(): Promise<void> {
                   <span class="min-w-0">
                     <span class="flex flex-wrap items-center gap-2 font-medium">{{ client.fullName }}
                       <base-badge>{{
-                        client.role
+                        clientTypeLabel(client.type, getPassStatusLabel(client))
                       }}</base-badge></span>
                     <span class="block text-xs text-stone-500">{{ client.phoneNumber || "No phone" }} |
                       {{ client.email || "No email"
@@ -648,7 +672,7 @@ async function createBooking(): Promise<void> {
                         |
                         {{
                           client.membershipPlanName || client.passName
-                        }}</template><template v-if="client.endDate">
+                        }}</template><template v-if="getPassStatusLabel(client)"> | {{ getPassStatusLabel(client) }}</template><template v-else-if="client.endDate">
                         | until {{ formatDate(client.endDate) }}</template></span>
                   </span>
                   <span

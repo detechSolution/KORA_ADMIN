@@ -21,6 +21,7 @@ export type MemberBookingOption = {
   membershipPlanName: string | null;
   passId: number | null;
   passName: string | null;
+  passStatusLabel?: string | null;
   startDate: string | null;
   endDate: string | null;
   membershipFreezes?: Array<{
