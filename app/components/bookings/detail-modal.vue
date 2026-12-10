@@ -206,7 +206,7 @@ watch(
                 {{ item?.title }}
               </h2>
               <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-secondary-500">
-                <span>{{ item.quantity }} ticket</span>
+                <span>{{ item.quantity }} ticket{{ item.quantity > 1 ? 's' : '' }}</span>
                 <span aria-hidden="true">·</span>
                 <span>{{ item.quantityCancelled ?? 0 }} cancelled</span>
                 <span aria-hidden="true">·</span>
