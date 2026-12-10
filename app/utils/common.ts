@@ -226,6 +226,19 @@ export function formatDate(date: string | number | null | undefined): string {
   return formatter.format(d);
 }
 
+export function formatShortDate(date: string | number | null | undefined): string {
+  const parsedDate = parseToLocalDate(date);
+  if (!parsedDate)
+    return "";
+
+  const isDateOnly = typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  return new Intl.DateTimeFormat("en-US", {
+    ...(!isDateOnly ? { timeZone: "Asia/Kathmandu" } : {}),
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  }).format(parsedDate);
+}
 export function normalizeText(text: string): string {
   if (!text)
     return "";

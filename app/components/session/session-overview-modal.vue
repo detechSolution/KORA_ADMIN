@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_SESSIONS } from "~/config/permissions";
-import { getNepalTimestamp } from "~/utils/common";
+import { formatShortDate, formatTime, getNepalTimestamp } from "~/utils/common";
 
 const props = defineProps<{
   open: boolean;
@@ -113,7 +113,7 @@ function openPreview(type: "image" | "video", url: string) {
         <div class="flex flex-col gap-2 text-sm text-secondary-600">
           <div class="flex items-center gap-2">
             <UIcon :name="ICONS.CALENDAR" class="w-4 h-4 text-primary" />
-            <span>{{ session.sessionDate }}</span>
+            <span>{{ formatShortDate(session.sessionDate) }}</span>
           </div>
           <div class="flex items-center gap-2">
             <UIcon :name="ICONS.LOCATION" class="w-4 h-4 text-primary" />
@@ -123,7 +123,7 @@ function openPreview(type: "image" | "video", url: string) {
           </div>
           <div class="flex items-center gap-2">
             <UIcon :name="ICONS.CLOCK" class="w-4 h-4 text-primary" />
-            <span>{{ session.startTime }} - {{ session.endTime }}</span>
+            <span>{{ formatTime(session.startTime) }} - {{ formatTime(session.endTime) }}</span>
           </div>
         </div>
         <base-badge

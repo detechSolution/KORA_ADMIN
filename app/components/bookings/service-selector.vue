@@ -8,6 +8,7 @@ import { SESSION_TYPE } from "~/config/constants";
 import { ICONS } from "~/config/icons";
 import { useBookingStore } from "~/stores/booking";
 import { availableBookingTickets } from "~/utils/booking-lines";
+import { formatShortDate } from "~/utils/common";
 
 const props = withDefaults(defineProps<{
   namePrefix?: string;
@@ -64,7 +65,7 @@ const serviceOptions = computed<SelectOption[]>(() => {
     ...group.items.map((item: any): SelectOption => ({
       label: item.name,
       value: item.id,
-      description: item.sessionDate,
+      description: item.sessionDate ? formatShortDate(item.sessionDate) : undefined,
       badge: group.type === "session" && item.sessionType
         ? { label: String(item.sessionType).toLowerCase() }
         : undefined,

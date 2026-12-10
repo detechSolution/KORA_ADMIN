@@ -11,6 +11,7 @@ import { PERMISSIONS_KORA_PASSES } from "~/config/permissions";
 import { useKoraPassesStore } from "~/stores/kora-passes";
 import { getApiErrorMessage } from "~/utils/error";
 import { inviteeStatus } from "~/utils/pass-invitations";
+import { formatShortDate } from "~/utils/common";
 
 const props = defineProps<{ open: boolean; pass: KoraPass | null }>();
 const emit = defineEmits<{ close: [] }>();
@@ -337,10 +338,10 @@ async function confirmCancellation() {
             <span class="break-all">{{ row.original.user.email }}</span>
           </template>
           <template #startsOn-cell="{ row }">
-            {{ row.original.startsOn }}
+            {{ formatShortDate(row.original.startsOn) }}
           </template>
           <template #endsOn-cell="{ row }">
-            {{ row.original.endsOn }}
+            {{ formatShortDate(row.original.endsOn) }}
           </template>
           <template #status-cell="{ row }">
             <base-badge

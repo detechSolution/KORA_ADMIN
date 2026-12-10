@@ -3,6 +3,7 @@ import { computed } from "vue";
 
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_SESSIONS } from "~/config/permissions";
+import { formatShortDate, formatTime } from "~/utils/common";
 
 const props = defineProps<SessionCardProps>();
 
@@ -67,14 +68,14 @@ function handleEditClick() {
     </div>
     <div class="flex p-4 flex-col gap-2 text-xs text-secondary-700">
       <p class="flex items-center gap-2">
-        <UIcon :name="ICONS.CALENDAR" class="text-primary" /> {{ date }}
+        <UIcon :name="ICONS.CALENDAR" class="text-primary" /> {{ formatShortDate(date) }}
       </p>
       <p class="flex items-center gap-2">
         <UIcon :name="ICONS.LOCATION" class="text-primary" /> {{ location }}
       </p>
       <p class="flex items-center gap-2">
-        <UIcon :name="ICONS.CLOCK" class="text-primary" /> {{ startsAt.slice(0, 5) }}
-        - {{ endsAt.slice(0, 5) }}
+        <UIcon :name="ICONS.CLOCK" class="text-primary" /> {{ formatTime(startsAt) }}
+        - {{ formatTime(endsAt) }}
       </p>
     </div>
 

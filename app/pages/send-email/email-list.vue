@@ -7,7 +7,7 @@ import { usePagination } from "~/composables/use-pagination";
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_MAILS } from "~/config/permissions";
 import { useMailStore } from "~/stores/mail";
-import { formatDate } from "~/utils/common";
+import { formatShortDate } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 definePageMeta({
@@ -51,7 +51,7 @@ const columns = ref([
     id: "sentAt",
     header: "Sent Date",
     accessorKey: "sentAt",
-    accessorFn: (row: Mail) => row.sentAt ? formatDate(row.sentAt) : "N/A",
+    accessorFn: (row: Mail) => row.sentAt ? formatShortDate(row.sentAt) : "N/A",
   },
   {
     id: "status",

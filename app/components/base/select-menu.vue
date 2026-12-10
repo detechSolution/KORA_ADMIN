@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 
 import { ICONS } from "~/config/icons";
+import { formatTime } from "~/utils/common";
 
 /* ── Types ──────────────────────────────────────────────── */
 
@@ -286,10 +287,7 @@ const selectedOption = computed(() =>
                 {{ item.description }}
                 {{
                   item.startTime
-                    ? `(${item.startTime.slice(0, 5)} - ${item.endTime.slice(
-                      0,
-                      5,
-                    )})`
+                    ? `(${formatTime(item.startTime)} - ${formatTime(item.endTime)})`
                     : ""
                 }}
               </p>
