@@ -138,13 +138,13 @@ function openPreview(type: "image" | "video", url: string) {
       <div class="flex flex-col gap-2">
         <div class="flex items-center justify-between text-xs text-secondary-500">
           <span>Capacity</span>
-          <span class="font-medium text-secondary-900">{{ session.registered ?? 0 }}/{{ session.capacity }}</span>
+          <span class="font-medium text-secondary-900">{{ session.occupied ?? 0 }}/{{ session.capacity }}</span>
         </div>
         <base-progress
-          :value="session.registered"
+          :value="session.occupied ?? 0"
           :max="session.capacity"
           size="md"
-          color="success"
+          :color="session.occupied >= session.capacity ? 'error' : 'success'"
         />
       </div>
 
