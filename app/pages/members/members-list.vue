@@ -6,7 +6,7 @@ import { usePagination } from "~/composables/use-pagination";
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_MEMBERS } from "~/config/permissions";
 import { useMembershipStore } from "~/stores/membership";
-import { formatDate, getNepalDateString } from "~/utils/common";
+import { formatDate, formatShortDate, getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 definePageMeta({
@@ -100,6 +100,14 @@ function getDateOnly(value: string): string {
 
 function hasSubscriptionStarted(startDate?: string | null): boolean {
   return Boolean(startDate && getDateOnly(startDate) <= getNepalDateString());
+}
+
+function futureMembershipStartLabel(member: any): string | null {
+  const startDate = getDateOnly(member?.subscriptionStartDate ?? "");
+  if (!startDate || hasSubscriptionStarted(startDate))
+    return null;
+
+  return `Starts ${formatShortDate(startDate).replace(/, \d{4}$/, "")}`;
 }
 
 function hasCurrentOrUpcomingMembership(member: any): boolean {
@@ -347,6 +355,23 @@ onMounted(async () => {
             <base-badge :status="memberTypeLabel(row.original).toLowerCase()">
               {{ memberTypeLabel(row.original) }}
             </base-badge>
+          </div>
+        </template>
+
+        <template #membershipPlan-cell="{ row }">
+          <div class="flex items-center gap-2">
+            <span>{{ row.original?.membershipPlan?.name || "N/A" }}</span>
+            <UTooltip
+              arrow
+              v-if="futureMembershipStartLabel(row.original)"
+              :text="futureMembershipStartLabel(row.original) || undefined"
+            >
+              <UIcon
+                :name="ICONS.INFO"
+                class="size-4 text-secondary-400"
+                aria-label="Upcoming membership start date"
+              />
+            </UTooltip>
           </div>
         </template>
 
