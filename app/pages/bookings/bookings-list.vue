@@ -95,6 +95,10 @@ const columns = computed(() => [
   { accessorKey: "actions", header: "Actions" },
 ]);
 
+function bookingBuyer(booking: Booking) {
+  return booking.participants?.[0];
+}
+
 const hasActiveFilters = computed(() => {
   return (
     filters.value.search
@@ -336,14 +340,14 @@ onMounted(async () => {
         <template #client-cell="{ row }">
           <div class="flex items-center gap-2">
             <base-avatar
-              :src="row.original.participants?.[0]?.name || ''"
-              :alt="row.original.participants?.[0]?.name || 'Unknown'"
+              :src="bookingBuyer(row.original)?.name || bookingBuyer(row.original)?.fullName || ''"
+              :alt="bookingBuyer(row.original)?.name || bookingBuyer(row.original)?.fullName || 'Unknown'"
               size="sm"
             />
             <div class="flex flex-col gap-1">
               <div class="flex flex-row gap-2 items-center">
                 <span class="text-sm font-medium text-secondary">
-                  {{ row.original.participants?.[0]?.name || "-" }}
+                  {{ bookingBuyer(row.original)?.name || bookingBuyer(row.original)?.fullName || "-" }}
                 </span>
 
                 <UTooltip
@@ -360,7 +364,13 @@ onMounted(async () => {
                 </UTooltip>
               </div>
               <span class="text-xs text-secondary-400">
-                {{ row.original.participants?.[0]?.email || "N/A" }}
+                {{ bookingBuyer(row.original)?.email || "N/A" }}
+              </span>
+              <span
+                v-if="row.original.bookingType === 'gift'"
+                class="text-xs text-secondary-500"
+              >
+                <span class="font-medium">Gift</span> for {{ row.original.giftFor?.fullName || "-" }}
               </span>
             </div>
           </div>

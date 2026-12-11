@@ -56,9 +56,10 @@ export type ServiceState = {
 };
 
 export type BookingParticipant = {
-  name: string;
-  email: string;
-  phoneNumber: string;
+  name?: string;
+  fullName?: string;
+  email?: string | null;
+  phoneNumber?: string | null;
 };
 
 export type BookingLine = {
@@ -81,6 +82,7 @@ export type BookingLine = {
 
 export type Booking = {
   id: number;
+  bookingType?: string;
   bookingCode: string;
   lines: BookingLine[];
   status: string;
@@ -88,6 +90,8 @@ export type Booking = {
   visitorCount: number;
   participantCount: number;
   participants: BookingParticipant[];
+  boughtBy?: BookingParticipant | null;
+  giftFor?: BookingParticipant | null;
   createdByStaffId?: number | null;
   createdByStaff?: {
     id: number;

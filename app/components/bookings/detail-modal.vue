@@ -40,6 +40,7 @@ const isCancelling = ref(false);
 const cancellationRequestId = ref("");
 const displayItems = computed(() => bookingDetailItems(bookingDetails.value));
 const selectedItem = computed(() => displayItems.value.find(item => item.id === selectedBookingItemId.value));
+const isGiftBooking = computed(() => bookingDetails.value?.bookingType === "gift");
 
 function openCancelModal(id: number) {
   selectedBookingItemId.value = id;
@@ -151,20 +152,39 @@ watch(
         </div>
 
         <div class="flex min-w-0 flex-col gap-1 sm:col-start-1 sm:row-start-2">
-          <span class="text-xs text-secondary-400 mb-1">Booked By</span>
+          <span class="text-xs text-secondary-400 mb-1">{{ isGiftBooking ? "Bought by" : "Booked By" }}</span>
           <div class="font-medium text-secondary-900 flex flex-col gap-1">
-            <span class="capitalize">{{
-              bookingDetails?.booker?.fullName
-            }}</span>
+            <span class="capitalize">{{ isGiftBooking ? bookingDetails?.boughtBy?.fullName : bookingDetails?.booker?.fullName }}</span>
             <div class="flex flex-wrap gap-x-2 gap-y-1 text-secondary-500 font-normal text-xs">
               <div class="flex gap-2 items-center">
                 <UIcon :name="ICONS.PHONE" />
-                <span>{{ bookingDetails?.booker?.phoneNumber }}</span>
+                <span>{{ isGiftBooking ? bookingDetails?.boughtBy?.phoneNumber : bookingDetails?.booker?.phoneNumber }}</span>
               </div>
               |
               <div class="flex gap-2 items-center">
                 <UIcon :name="ICONS.MAIL" />
-                <span>{{ bookingDetails?.booker?.email }}</span>
+                <span>{{ isGiftBooking ? bookingDetails?.boughtBy?.email : bookingDetails?.booker?.email }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          v-if="isGiftBooking"
+          class="flex min-w-0 flex-col gap-1 sm:col-start-1 sm:row-start-3"
+        >
+          <span class="text-xs text-secondary-400 mb-1">Gift for</span>
+          <div class="font-medium text-secondary-900 flex flex-col gap-1">
+            <span class="capitalize">{{ bookingDetails?.giftFor?.fullName }}</span>
+            <div class="flex flex-wrap gap-x-2 gap-y-1 text-secondary-500 font-normal text-xs">
+              <div class="flex gap-2 items-center">
+                <UIcon :name="ICONS.PHONE" />
+                <span>{{ bookingDetails?.giftFor?.phoneNumber }}</span>
+              </div>
+              |
+              <div class="flex gap-2 items-center">
+                <UIcon :name="ICONS.MAIL" />
+                <span>{{ bookingDetails?.giftFor?.email }}</span>
               </div>
             </div>
           </div>
@@ -179,7 +199,8 @@ watch(
         </div>
         <div
           v-if="bookingDetails?.createdByStaff"
-          class="flex min-w-0 flex-col gap-1 sm:col-start-1 sm:row-start-3"
+          class="flex min-w-0 flex-col gap-1 sm:row-start-3"
+          :class="isGiftBooking ? 'sm:col-start-2' : 'sm:col-start-1'"
         >
           <span class="text-xs text-secondary-400 mb-1">Created By</span>
           <div class="font-medium text-secondary-900 flex flex-col gap-1">
