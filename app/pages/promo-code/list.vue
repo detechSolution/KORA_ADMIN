@@ -38,7 +38,7 @@ const columns = [
   },
   {
     id: "redemptionCount",
-    header: "Reedemed Count",
+    header: "Redeemed Count",
     accessorKey: "redemptionCount",
   },
   {
