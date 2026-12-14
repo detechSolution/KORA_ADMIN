@@ -184,12 +184,12 @@ export const useSessionsStore = defineStore("sessions", () => {
     }
   };
 
-  const deleteSession = async (id: number): Promise<void> => {
+  const cancelSession = async (id: number, reason?: string): Promise<void> => {
     try {
-      await http.delete(API_ENDPOINTS.SESSION.DELETE(id));
+      await http.delete(API_ENDPOINTS.SESSION.DELETE(id), { reason: reason?.trim() || undefined });
     }
     catch (error: unknown) {
-      console.error(error, "Delete Session Error");
+      console.error(error, "Cancel Session Error");
       throw error;
     }
   };
@@ -207,6 +207,6 @@ export const useSessionsStore = defineStore("sessions", () => {
     saveAttendance,
     getMembers,
     addMemberToSession,
-    deleteSession,
+    cancelSession,
   };
 });

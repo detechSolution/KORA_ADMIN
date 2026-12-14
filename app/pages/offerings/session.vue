@@ -9,7 +9,7 @@ import { SESSION_TYPE } from "~/config/constants";
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_SESSIONS } from "~/config/permissions";
 import { useSessionsStore } from "~/stores/sessions";
-import { buildQueryString } from "~/utils/common";
+import { buildQueryString, getNepalTimestamp } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 import { downloadCsv } from "~/utils/report-csv";
 
@@ -45,7 +45,7 @@ const isAddMemberModalOpen = ref(false);
 const isDeleteModalOpen = ref(false);
 const deleteLoading = ref(false);
 const selectedSession = ref(null);
-const sessionToDelete = ref<{ id: number; name: string } | null>(null);
+const sessionToCancel = ref<{ id: number; name: string } | null>(null);
 
 const state = ref({
   search: "",
@@ -145,26 +145,28 @@ function handleOpenAddMemberModal(id: number) {
   isAddMemberModalOpen.value = true;
 }
 
-function handleDeleteSession(id: number): void {
+function handleCancelSession(id: number): void {
   const session = sessions.value.data.find((s: any) => s.id === id);
-  sessionToDelete.value = { id, name: session?.name ?? "" };
+  if (!session || !isSessionCancellable(session.sessionDate, session.startTime))
+    return;
+  sessionToCancel.value = { id, name: session.name ?? "" };
   isDeleteModalOpen.value = true;
 }
 
-async function confirmDeleteSession(): Promise<void> {
-  if (!sessionToDelete.value)
+async function confirmCancelSession(reason: string): Promise<void> {
+  if (!sessionToCancel.value)
     return;
 
   try {
     deleteLoading.value = true;
-    await sessionsStore.deleteSession(sessionToDelete.value.id);
-    success({ message: "Session deleted successfully" });
+    await sessionsStore.cancelSession(sessionToCancel.value.id, reason);
+    success({ message: "Session cancelled successfully" });
     isDeleteModalOpen.value = false;
-    sessionToDelete.value = null;
+    sessionToCancel.value = null;
     await loadSessions();
   }
   catch (error: unknown) {
-    showError({ message: getApiErrorMessage(error, "Failed to delete session.") });
+    showError({ message: getApiErrorMessage(error, "Failed to cancel session.") });
   }
   finally {
     deleteLoading.value = false;
@@ -185,10 +187,9 @@ function hasActiveFilters(): boolean {
   return !!(state.value.search || state.value.status !== "active" || state.value.referenceDateRange.start || state.value.referenceDateRange.end || state.value.selectedSessionType || state.value.selectedKoraArea);
 }
 
-function isSessionDeletable(sessionDate: string): boolean {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return new Date(sessionDate) >= today;
+function isSessionCancellable(sessionDate: string, startTime: string): boolean {
+  const startTimestamp = getNepalTimestamp(sessionDate, startTime);
+  return !Number.isNaN(startTimestamp) && startTimestamp > Date.now();
 }
 
 onMounted(() => {
@@ -339,13 +340,13 @@ onMounted(() => {
         :session-start-time="session.startTime"
         :session-end-time="session.endTime"
         :is-bookable="session.isBookable"
-        :is-active="isSessionDeletable(session.sessionDate)"
+        :is-cancellable="isSessionCancellable(session.sessionDate, session.startTime)"
         @open-edit-session-drawer="handleOpenEditSessionDrawer"
         @open-overview-modal="handleOpenOverviewModal"
         @copy-session="handleCopySession"
         @open-attendance-modal="handleOpenAttendanceModal"
         @open-add-member-modal="handleOpenAddMemberModal"
-        @delete-session="handleDeleteSession"
+        @cancel-session="handleCancelSession"
       />
     </div>
     <base-pagination
@@ -385,10 +386,10 @@ onMounted(() => {
 
     <OfferingsSessionsDeleteModal
       :open="isDeleteModalOpen"
-      :session-name="sessionToDelete?.name"
+      :session-name="sessionToCancel?.name"
       :loading="deleteLoading"
-      @close="isDeleteModalOpen = false; sessionToDelete = null"
-      @confirm="confirmDeleteSession"
+      @close="isDeleteModalOpen = false; sessionToCancel = null"
+      @confirm="confirmCancelSession"
     />
   </div>
 </template>

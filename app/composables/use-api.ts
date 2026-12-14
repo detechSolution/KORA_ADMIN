@@ -197,8 +197,12 @@ function createHttpClient(config: HttpClientConfig) {
         headers,
       });
     },
-    delete<T>(endpoint: string, headers?: Record<string, string>): Promise<T> {
-      return request<T>(endpoint, { method: "DELETE", headers });
+    delete<T>(endpoint: string, data?: unknown, headers?: Record<string, string>): Promise<T> {
+      return request<T>(endpoint, {
+        method: "DELETE",
+        body: data === undefined ? undefined : JSON.stringify(data),
+        headers,
+      });
     },
     patch<T>(
       endpoint: string,
