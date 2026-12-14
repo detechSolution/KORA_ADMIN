@@ -98,6 +98,7 @@ export const API_ENDPOINTS = {
     DETAIL: (id: number) => `/api/v1/payments/${id}`,
     UPDATE: (id: number) => `/api/v1/payments/${id}/refund`,
     PRINT_INVOICE: (id: string | number) => `/api/v1/payments/${id}/print-invoice`,
+    RETRY_INVOICE: (id: string | number) => `/api/v1/payments/${id}/retry-invoice`,
   },
   PROMO_CODES: {
     BASE: "/api/v1/promo-codes",

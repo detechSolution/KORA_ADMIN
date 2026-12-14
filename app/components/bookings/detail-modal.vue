@@ -150,6 +150,15 @@ watch(
               {{ booking?.tiggInvoiceCode }} <UIcon :name="ICONS.EXTERNAL_LINK" /></span>
           </div>
         </div>
+        <div
+          v-else-if="bookingDetails?.paymentStatus === 'paid' && Number(booking?.amount) > 0"
+          class="flex min-w-0 flex-col gap-1 sm:col-start-2 sm:row-start-1"
+        >
+          <span class="text-xs text-secondary-400 mb-1">Invoice Number</span>
+          <UTooltip :text="bookingDetails?.tiggLastError || 'TIGG has not returned an invoice yet.'">
+            <span class="cursor-help font-medium text-red-600">Invoice not created</span>
+          </UTooltip>
+        </div>
 
         <div class="flex min-w-0 flex-col gap-1 sm:col-start-1 sm:row-start-2">
           <span class="text-xs text-secondary-400 mb-1">{{ isGiftBooking ? "Bought by" : "Booked By" }}</span>

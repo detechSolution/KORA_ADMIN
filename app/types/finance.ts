@@ -13,6 +13,9 @@ export type Payment = {
   status: string;
   member?: { user?: { fullName?: string; email?: string; avatar?: string } };
   tiggInvoiceCode?: string | null;
+  tiggInvoiceId?: string | null;
+  tiggInvoiceStatus?: string | null;
+  tiggLastError?: string | null;
   creditNoteCodes?: string | null;
   cancelledQuantity?: number;
   refundStatus?: string | null;

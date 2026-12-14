@@ -161,6 +161,16 @@ export const useFinanceStore = defineStore("finance", () => {
     }
   };
 
+  const retryInvoice = async (id: string | number) => {
+    try {
+      return await http.post<{ message: string }>(API_ENDPOINTS.PAYMENTS.RETRY_INVOICE(id), {});
+    }
+    catch (error) {
+      console.error("Error retrying invoice:", error);
+      throw error;
+    }
+  };
+
   return {
     payments,
     fetchPayments,
@@ -176,5 +186,6 @@ export const useFinanceStore = defineStore("finance", () => {
     fetchCancellationDetails,
     updateRefund,
     printInvoice,
+    retryInvoice,
   };
 });

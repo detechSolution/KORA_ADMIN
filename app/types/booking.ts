@@ -108,8 +108,11 @@ export type Booking = {
   invoicePdfUrl?: string;
   currency?: string;
   paymentId?: number | null;
+  paymentStatus?: string | null;
   tiggInvoiceId?: string | null;
   tiggInvoiceCode?: string | null;
+  tiggInvoiceStatus?: string | null;
+  tiggLastError?: string | null;
 };
 
 export type BookingDetails = Booking & {

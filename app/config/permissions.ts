@@ -79,6 +79,7 @@ export const PERMISSIONS_KORA_PASSES = {
 // ——— Payments ———
 export const PERMISSIONS_PAYMENTS = {
   VIEW: "payments.view",
+  MANAGE: "payments.manage",
 } as const;
 
 // ——— Promo Codes ———

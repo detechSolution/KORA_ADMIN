@@ -5,6 +5,7 @@ import { getHttp } from "~/composables/use-api";
 import { usePagination } from "~/composables/use-pagination";
 import { API_ENDPOINTS } from "~/config/constants";
 import { ICONS } from "~/config/icons";
+import { PERMISSIONS_PAYMENTS } from "~/config/permissions";
 import { useFinanceStore } from "~/stores/finance";
 import { buildQueryString, formatDate } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
@@ -18,7 +19,9 @@ definePageMeta({
 
 const financeStore = useFinanceStore();
 const { pagination } = usePagination();
-const { error: showError } = useNotification();
+const { can } = usePermission();
+const { error: showError, success } = useNotification();
+const retryingInvoiceId = ref<string | number | null>(null);
 
 const state = ref({
   search: "",
@@ -29,6 +32,7 @@ const state = ref({
   status: null as string | null,
   method: "",
   paymentStatus: "paid",
+  invoiceStatus: "all",
 });
 
 const exporting = ref(false);
@@ -37,6 +41,7 @@ const loadError = ref("");
 const appliedFilters = ref<Record<string, string | number | boolean | null | undefined>>({});
 const methodOptions = [{ label: "Cash", value: "cash" }, { label: "Online", value: "online" }];
 const paymentStatusOptions = [{ label: "All statuses", value: null }, { label: "Paid", value: "paid" }, { label: "Free", value: "free" }];
+const invoiceStatusOptions = [{ label: "All invoices", value: "all" }, { label: "Invoice not created", value: "not_created" }];
 const summaryItems = computed(() => {
   const s = financeStore.paymentSummary;
   return [
@@ -112,6 +117,7 @@ async function fetchPayments(): Promise<void> {
       status: state.value.status,
       method: state.value.method === "all" ? undefined : state.value.method,
       paymentStatus: state.value.paymentStatus === "all" ? undefined : state.value.paymentStatus,
+      invoiceStatus: state.value.invoiceStatus === "all" ? undefined : state.value.invoiceStatus,
     };
 
     await Promise.all([financeStore.fetchPayments(params), financeStore.fetchPaymentSummary(params)]);
@@ -135,6 +141,7 @@ function clearFilters(): void {
   state.value.status = null;
   state.value.method = "all";
   state.value.paymentStatus = "paid";
+  state.value.invoiceStatus = "all";
   state.value.dateRange = { start: null, end: null };
   handleSearchClick();
 }
@@ -148,6 +155,21 @@ async function handleInvoiceClick(id: string | number): Promise<void> {
     showError({
       message: getApiErrorMessage(error, "Failed to print invoice"),
     });
+  }
+}
+
+async function handleRetryInvoice(id: string | number): Promise<void> {
+  retryingInvoiceId.value = id;
+  try {
+    await financeStore.retryInvoice(id);
+    success({ message: "Invoice retry queued." });
+    await fetchPayments();
+  }
+  catch (error: unknown) {
+    showError({ message: getApiErrorMessage(error, "Failed to retry invoice.") });
+  }
+  finally {
+    retryingInvoiceId.value = null;
   }
 }
 
@@ -248,6 +270,12 @@ onMounted(async () => {
             :options="paymentStatusOptions"
             class="w-full sm:w-40"
           />
+          <base-select
+            v-model="state.invoiceStatus"
+            name="invoiceStatus"
+            :options="invoiceStatusOptions"
+            class="w-full sm:w-48"
+          />
           <div class="flex flex-wrap gap-2 w-full sm:w-auto">
             <base-button
               variant="outline"
@@ -259,7 +287,7 @@ onMounted(async () => {
               Search
             </base-button>
             <base-button
-              v-if="state.search || state.dateRange.start || state.dateRange.end || state.status || state.method !== 'all' || state.paymentStatus !== 'paid'"
+              v-if="state.search || state.dateRange.start || state.dateRange.end || state.status || state.method !== 'all' || state.paymentStatus !== 'paid' || state.invoiceStatus !== 'all'"
               variant="outline"
               class="flex-1 sm:flex-none"
               @click="clearFilters"
@@ -312,14 +340,32 @@ onMounted(async () => {
 
         <template #tiggInvoiceCode-cell="{ row }">
           <div
-            v-if="row?.original?.tiggInvoiceCode"
+            v-if="row?.original?.tiggInvoiceId"
             class="flex items-center gap-2 cursor-pointer hover:underline text-blue-600"
             @click="handleInvoiceClick(row.original.id)"
           >
-            <span>{{ row.original.tiggInvoiceCode }}</span>
+            <span>{{ row.original.tiggInvoiceCode || "Invoice created" }}</span>
             <UIcon :name="ICONS.EXTERNAL_LINK" />
           </div>
 
+          <div
+            v-else-if="row.original.status === 'paid' && Number(row.original.amount) > 0"
+            class="flex flex-col items-start gap-1"
+          >
+            <UTooltip :text="row.original.tiggLastError || 'TIGG has not returned an invoice yet.'">
+              <span class="cursor-help text-sm font-medium text-red-600">Invoice not created</span>
+            </UTooltip>
+            <UButton
+              v-if="can(PERMISSIONS_PAYMENTS.MANAGE)"
+              size="xs"
+              variant="outline"
+              :loading="retryingInvoiceId === row.original.id"
+              :disabled="retryingInvoiceId !== null || fetching"
+              @click="handleRetryInvoice(row.original.id)"
+            >
+              Retry invoice
+            </UButton>
+          </div>
           <span v-else>N/A</span>
         </template>
 
