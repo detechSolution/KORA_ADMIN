@@ -18,6 +18,7 @@ const statusOptions = [
   { label: "Active", value: "active" },
   { label: "Inactive", value: "inactive" },
   { label: "Expired", value: "expired" },
+  { label: "Used up", value: "used_up" },
 ];
 
 const columns = [
@@ -120,18 +121,19 @@ function openEditDrawer(promoCode: PromoCode): void {
   editDrawerOpen.value = true;
 }
 
-function getPromoCodeStatus(promoCode: PromoCode): "active" | "inactive" | "expired" {
+function getPromoCodeStatus(promoCode: PromoCode): "active" | "inactive" | "expired" | "used_up" {
   return promoCode.status ?? (promoCode.isActive ? "active" : "inactive");
 }
 
 function getPromoCodeStatusLabel(promoCode: PromoCode): string {
   const status = getPromoCodeStatus(promoCode);
-  return status.charAt(0).toUpperCase() + status.slice(1);
+  return status === "used_up" ? "Used up" : status.charAt(0).toUpperCase() + status.slice(1);
 }
 
 function getPromoCodeStatusColor(promoCode: PromoCode): "emerald" | "red" | "muted" {
   const status = getPromoCodeStatus(promoCode);
-  if (status === "expired") return "muted";
+  if (status === "expired" || status === "used_up")
+    return "muted";
   return status === "active" ? "emerald" : "red";
 }
 

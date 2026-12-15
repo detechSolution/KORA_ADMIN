@@ -9,9 +9,9 @@ import { useNotification } from "~/composables/use-notification";
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_KORA_PASSES } from "~/config/permissions";
 import { useKoraPassesStore } from "~/stores/kora-passes";
+import { formatShortDate } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 import { inviteeStatus } from "~/utils/pass-invitations";
-import { formatShortDate } from "~/utils/common";
 
 const props = defineProps<{ open: boolean; pass: KoraPass | null }>();
 const emit = defineEmits<{ close: [] }>();
@@ -37,6 +37,18 @@ const appliedFilters = ref({
   dateTo: "",
 });
 const cancelTarget = ref<PassInvitee | null>(null);
+const dateEditTarget = ref<PassInvitee | null>(null);
+const dateEditStartsOn = ref("");
+const dateEditEndsOn = ref("");
+const dateEditEmailGuest = ref(true);
+const dateEditError = ref("");
+const dateEditDialogOpen = computed({
+  get: () => dateEditTarget.value !== null,
+  set: (open: boolean) => {
+    if (!open && savingId.value === null)
+      dateEditTarget.value = null;
+  },
+});
 const cancelDialogOpen = computed({
   get: () => cancelTarget.value !== null,
   set: (open: boolean) => {
@@ -138,6 +150,7 @@ watch(
       dateTo: "",
     };
     cancelTarget.value = null;
+    dateEditTarget.value = null;
     if (props.open)
       void loadInvitees();
   },
@@ -167,6 +180,51 @@ function clearFilters() {
 function changePage(nextPage: number) {
   page.value = nextPage;
   void loadInvitees();
+}
+
+function openDateEdit(invitee: PassInvitee) {
+  dateEditTarget.value = invitee;
+  dateEditStartsOn.value = invitee.startsOn;
+  dateEditEndsOn.value = invitee.endsOn;
+  dateEditEmailGuest.value = true;
+  dateEditError.value = "";
+}
+
+async function saveDateChange() {
+  const target = dateEditTarget.value;
+  if (!target || savingId.value || !can(PERMISSIONS_KORA_PASSES.UPDATE))
+    return;
+  savingId.value = target.id;
+  dateEditError.value = "";
+  try {
+    const changed = dateEditStartsOn.value !== target.startsOn
+      || dateEditEndsOn.value !== target.endsOn;
+    const result = await store.updateInvitee(target.id, {
+      startsOn: dateEditStartsOn.value,
+      endsOn: dateEditEndsOn.value,
+      emailGuest: dateEditEmailGuest.value,
+    });
+    dateEditTarget.value = null;
+    if (changed && dateEditEmailGuest.value && !result.sentEmail) {
+      showError({
+        title: "Dates saved; email not sent",
+        message: "The invitation dates were updated. Contact the guest directly to let them know.",
+      });
+    }
+    else {
+      success({ message: changed ? "Invitation dates updated." : "Invitation dates are unchanged." });
+    }
+    await loadInvitees();
+  }
+  catch (error: unknown) {
+    dateEditError.value = getApiErrorMessage(
+      error,
+      "Unable to update invitation dates. Please try again.",
+    );
+  }
+  finally {
+    savingId.value = null;
+  }
 }
 
 async function confirmCancellation() {
@@ -371,25 +429,43 @@ async function confirmCancellation() {
             <span v-else class="text-stone-400">—</span>
           </template>
           <template #actions-cell="{ row }">
-            {{ console.log(row.original) }}
-            <base-button
-              v-if="
-                can(PERMISSIONS_KORA_PASSES.UPDATE)
-                  && row.original.status === 'active' && row.original.endsOn >= invitationToday()
-              "
-              size="sm"
-              variant="outline"
-              :loading="savingId === row.original.id"
-              :disabled="savingId !== null"
-              @click="
-                cancelTarget = row.original;
-                emailGuest = true;
-                internalReason = '';
-                cancelError = '';
-              "
+            <div
+              v-if="can(PERMISSIONS_KORA_PASSES.UPDATE)
+                && row.original.status === 'active' && row.original.endsOn >= invitationToday()"
+              class="flex items-center justify-end gap-1"
             >
-              Cancel invitation
-            </base-button>
+              <UTooltip text="Change dates" :delay-duration="0">
+                <button
+                  type="button"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-md text-stone-500 hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  :aria-label="`Change invitation dates for ${row.original.user.fullName || row.original.user.email}`"
+                  :disabled="savingId !== null"
+                  @click="openDateEdit(row.original)"
+                >
+                  <UIcon :name="ICONS.EDIT" class="h-4 w-4" />
+                </button>
+              </UTooltip>
+              <UTooltip text="Cancel invitation" :delay-duration="0">
+                <button
+                  type="button"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-md text-red-500 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+                  :aria-label="`Cancel invitation for ${row.original.user.fullName || row.original.user.email}`"
+                  :disabled="savingId !== null"
+                  @click="
+                    cancelTarget = row.original;
+                    emailGuest = true;
+                    internalReason = '';
+                    cancelError = '';
+                  "
+                >
+                  <UIcon
+                    :name="savingId === row.original.id ? ICONS.LOADING : ICONS.TRASH_2"
+                    class="h-4 w-4"
+                    :class="savingId === row.original.id ? 'animate-spin' : ''"
+                  />
+                </button>
+              </UTooltip>
+            </div>
             <span v-else class="text-sm text-stone-400">—</span>
           </template>
         </base-table>
@@ -467,6 +543,63 @@ async function confirmCancellation() {
             @click="confirmCancellation"
           >
             Confirm cancellation
+          </base-button>
+        </div>
+      </div>
+    </template>
+  </UModal>
+
+  <UModal
+    v-model:open="dateEditDialogOpen"
+    :dismissible="savingId === null"
+    :ui="{ content: 'w-[calc(100vw-2rem)] max-w-lg' }"
+  >
+    <template #title>
+      Change invitation dates
+    </template>
+    <template #body>
+      <div class="space-y-4">
+        <p class="text-sm text-stone-600">
+          Update the complimentary access dates for {{ dateEditTarget?.user.fullName || dateEditTarget?.user.email }}. Existing bookings remain unchanged.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <base-input
+            v-model="dateEditStartsOn"
+            type="date"
+            name="invitationStartsOn"
+            label="Start date"
+            required
+          />
+          <base-input
+            v-model="dateEditEndsOn"
+            type="date"
+            name="invitationEndsOn"
+            label="End date"
+            required
+          />
+        </div>
+        <UCheckbox v-model="dateEditEmailGuest" label="Email guest" />
+        <p
+          v-if="dateEditError"
+          role="alert"
+          class="text-sm text-red-700"
+        >
+          {{ dateEditError }}
+        </p>
+        <div class="flex justify-end gap-2">
+          <base-button
+            variant="outline"
+            :disabled="savingId !== null"
+            @click="dateEditTarget = null"
+          >
+            Keep dates
+          </base-button>
+          <base-button
+            :loading="savingId === dateEditTarget?.id"
+            :disabled="savingId !== null || !dateEditStartsOn || !dateEditEndsOn"
+            @click="saveDateChange"
+          >
+            Save dates
           </base-button>
         </div>
       </div>

@@ -17,6 +17,23 @@ const emit = defineEmits<{
   invite: [id: number];
   invitees: [id: number];
 }>();
+function descriptionLines(description: string | null): { text: string; bullet: boolean }[] {
+  if (!description)
+    return [];
+  const lines: { text: string; bullet: boolean }[] = [];
+  const html = description
+    .replace(/<li\b[^>]*>/gi, "\n<li>")
+    .replace(/<\/(li|p|div)\s*>/gi, "\n")
+    .replace(/<br\s*(?:\/\s*)?>/gi, "\n");
+  for (const fragment of html.split(/\n/)) {
+    const bullet = /<li\s*>/i.test(fragment);
+    const text = fragment.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, "\"").replace(/\s+/g, " ").trim();
+    if (text)
+      lines.push({ text, bullet });
+  }
+  return lines;
+}
+
 const { can } = usePermission();
 </script>
 
@@ -35,9 +52,11 @@ const { can } = usePermission();
     </div>
     <!-- Content -->
     <div class="p-5 flex-1 space-y-3">
-      <p class="text-sm text-secondary-500 leading-relaxed">
-        {{ (description ?? "").replace(/<[^>]*>/g, "") }}
-      </p>
+      <div class="text-sm text-secondary-500 leading-relaxed line-clamp-3">
+        <p v-for="(line, index) in descriptionLines(description)" :key="index">
+          <span v-if="line.bullet" aria-hidden="true">• </span>{{ line.text }}
+        </p>
+      </div>
     </div>
 
     <!-- Footer -->

@@ -7,7 +7,7 @@ export type PromoCode = {
   redemptionCount: number;
   expiresAt: string;
   isActive: boolean;
-  status?: "active" | "inactive" | "expired";
+  status?: "active" | "inactive" | "expired" | "used_up";
 };
 
 export type CreatePromoCodePayload = {
