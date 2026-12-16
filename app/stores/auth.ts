@@ -24,6 +24,7 @@ export const useAuthStore = defineStore("auth", () => {
     email: string;
     name: string;
     phone: string;
+    role?: string;
     avatar?: string;
     is_active?: boolean;
     role_id?: number | null;
@@ -33,6 +34,7 @@ export const useAuthStore = defineStore("auth", () => {
     email: "",
     name: "",
     phone: "",
+    role: "",
     avatar: "",
   });
 
@@ -89,6 +91,7 @@ export const useAuthStore = defineStore("auth", () => {
       email: "",
       name: "",
       phone: "",
+      role: "",
       avatar: "",
     };
     permissions.value = [];
@@ -139,6 +142,7 @@ export const useAuthStore = defineStore("auth", () => {
         email?: string;
         fullName?: string;
         phoneNumber?: string;
+        role?: string;
         adminRole?: { id?: number | null };
         permissions?: string[];
       } | null>(API_ENDPOINTS.AUTH.ME);
@@ -150,6 +154,7 @@ export const useAuthStore = defineStore("auth", () => {
       user.value.email = payload.email ?? "";
       user.value.name = payload.fullName ?? "";
       user.value.phone = payload.phoneNumber ?? "";
+      user.value.role = payload.role ?? "";
       user.value.role_id = payload.adminRole?.id ?? null;
       permissions.value = Array.isArray(payload.permissions) ? payload.permissions : [];
       saveUserToStorage();

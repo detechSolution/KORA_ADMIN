@@ -4,7 +4,10 @@ import { computed, ref, watch } from "vue";
 import type { Booking, BookingDetails } from "~/types/booking";
 
 import { useNotification } from "~/composables/use-notification";
+import { usePermission } from "~/composables/use-permission";
 import { ICONS } from "~/config/icons";
+import { PERMISSIONS_BOOKINGS } from "~/config/permissions";
+import { useAuthStore } from "~/stores/auth";
 import { useBookingStore } from "~/stores/booking";
 import { useFinanceStore } from "~/stores/finance";
 import { bookingDetailItems } from "~/utils/booking-lines";
@@ -33,6 +36,8 @@ const { error: showError, success } = useNotification();
 const bookingDetails = ref<BookingDetails | null>(null);
 const loading = ref(props.loading);
 const bookingStore = useBookingStore();
+const authStore = useAuthStore();
+const { can } = usePermission();
 const financeStore = useFinanceStore();
 const isCancelModalOpen = ref(false);
 const selectedBookingItemId = ref<number | null>(null);
@@ -41,6 +46,9 @@ const cancellationRequestId = ref("");
 const displayItems = computed(() => bookingDetailItems(bookingDetails.value));
 const selectedItem = computed(() => displayItems.value.find(item => item.id === selectedBookingItemId.value));
 const isGiftBooking = computed(() => bookingDetails.value?.bookingType === "gift");
+const canCancelBookings = computed(() =>
+  authStore.user.role === "super_admin" || can(PERMISSIONS_BOOKINGS.CANCEL),
+);
 
 function openCancelModal(id: number) {
   selectedBookingItemId.value = id;
@@ -278,6 +286,7 @@ watch(
                 </base-badge>
               </div>
               <UDropdownMenu
+                v-if="canCancelBookings"
                 :items="[
                   [
                     {

@@ -26,6 +26,7 @@ export const PERMISSIONS_ADMINISTRATION = {
 export const PERMISSIONS_BOOKINGS = {
   CREATE: "bookings.create",
   VIEW: "bookings.view",
+  CANCEL: "bookings.cancel",
 } as const;
 
 // ——— Members ———
