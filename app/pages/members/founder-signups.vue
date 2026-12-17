@@ -19,11 +19,15 @@ definePageMeta({
 });
 
 const interestOptions = [
-  { label: "Movement & Gym", value: "Movement & Gym" },
-  { label: "Recovery Axis", value: "Recovery Axis" },
-  { label: "Spa & Treatments", value: "Spa & Treatments" },
-  { label: "Membership", value: "Membership" },
-  { label: "Events & Workshops", value: "Events & Workshops" },
+  { label: "Founding Membership", value: "Founding Membership" },
+  { label: "Movement & Strength", value: "Movement & Strength" },
+  { label: "Thermal Recovery & Pool", value: "Thermal Recovery & Pool" },
+  { label: "Yoga & Breathwork", value: "Yoga & Breathwork" },
+  { label: "Spa & Bodywork", value: "Spa & Bodywork" },
+  { label: "Private Coaching / PT", value: "Private Coaching / PT" },
+  { label: "Physiotherapy & Rehab", value: "Physiotherapy & Rehab" },
+  { label: "Nourishing Cafe & Community", value: "Nourishing Cafe & Community" },
+  { label: "Corporate / Group Access", value: "Corporate / Group Access" },
 ];
 
 const columns = [

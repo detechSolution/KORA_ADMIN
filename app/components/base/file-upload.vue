@@ -57,7 +57,7 @@ function validateFileSize(value: ModelValue): boolean {
       sizeError.value = `Image "${f.name}" exceeds the ${limitMB} MB size limit.`;
       return false;
     }
-    if (f.type.startsWith("video/") && f.size > MAX_VIDEO_UPLOAD_BYTES) {
+    if ((props.accept === "video" || f.type.startsWith("video/")) && f.size > MAX_VIDEO_UPLOAD_BYTES) {
       const actualSizeMB = Math.round(f.size / 1024 / 1024);
       sizeError.value = `Video is too large (${actualSizeMB} MB). Maximum is ${MAX_VIDEO_UPLOAD_MB} MB — please compress it.`;
       return false;
