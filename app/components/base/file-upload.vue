@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
-import { MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB } from "~/utils/upload-limits";
+import {
+  MAX_IMAGE_UPLOAD_BYTES,
+  MAX_IMAGE_UPLOAD_MB,
+  MAX_VIDEO_UPLOAD_BYTES,
+  MAX_VIDEO_UPLOAD_MB,
+} from "~/utils/upload-limits";
 
 const props = withDefaults(defineProps<Props>(), {
   label: "",
@@ -42,14 +47,19 @@ function isImageFile(file: File): boolean {
   return file.type.startsWith("image/");
 }
 
-function validateImageSize(value: ModelValue): boolean {
-  if (props.accept === "video")
-    return true;
+function validateFileSize(value: ModelValue): boolean {
   const incoming = Array.isArray(value) ? value : (value ? [value] : []);
   for (const f of incoming) {
-    if (f instanceof File && isImageFile(f) && f.size > props.maxFileSize) {
+    if (!(f instanceof File))
+      continue;
+    if (isImageFile(f) && f.size > props.maxFileSize) {
       const limitMB = Math.floor(props.maxFileSize / 1024 / 1024);
-      sizeError.value = `Image "${f.name}" exceeds the ${limitMB}MB size limit.`;
+      sizeError.value = `Image "${f.name}" exceeds the ${limitMB} MB size limit.`;
+      return false;
+    }
+    if (f.type.startsWith("video/") && f.size > MAX_VIDEO_UPLOAD_BYTES) {
+      const actualSizeMB = Math.round(f.size / 1024 / 1024);
+      sizeError.value = `Video is too large (${actualSizeMB} MB). Maximum is ${MAX_VIDEO_UPLOAD_MB} MB — please compress it.`;
       return false;
     }
   }
@@ -60,7 +70,7 @@ function validateImageSize(value: ModelValue): boolean {
 const internalValue = computed({
   get: () => null,
   set: (value) => {
-    if (!validateImageSize(value))
+    if (!validateFileSize(value))
       return;
     if (props.multiple) {
       const current = Array.isArray(props.modelValue) ? props.modelValue : (props.modelValue ? [props.modelValue] : []);
@@ -118,9 +128,9 @@ function getAcceptTypes(fileType: FileType): string {
     case "image":
       return ".svg,.png,.jpg,.jpeg,.gif,.webp";
     case "video":
-      return ".mp4,.webm,.mov,.mkv,.avi";
+      return ".mp4,.webm,.mov";
     case "both":
-      return ".svg,.png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.mov,.mkv,.avi";
+      return ".svg,.png,.jpg,.jpeg,.gif,.webp,.mp4,.webm,.mov";
     default:
       return "*/*";
   }
@@ -131,9 +141,9 @@ function getDefaultDescription(fileType: FileType): string {
     case "image":
       return `SVG, PNG, JPG or GIF (Max ${MAX_IMAGE_UPLOAD_MB} MB)`;
     case "video":
-      return "MP4, WebM, MOV or MKV";
+      return `MP4, WebM or MOV (Max ${MAX_VIDEO_UPLOAD_MB} MB)`;
     case "both":
-      return "Image (SVG, PNG, JPG, GIF) or Video (MP4, WebM, MOV, MKV)";
+      return `Image (SVG, PNG, JPG, GIF) or Video (MP4, WebM or MOV, max ${MAX_VIDEO_UPLOAD_MB} MB)`;
     default:
       return "";
   }

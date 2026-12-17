@@ -27,6 +27,7 @@ export const useSessionsStore = defineStore("sessions", () => {
 
   // State
   const loading = ref(false);
+  const uploadProgress = ref<number | null>(null);
   const sessions = ref<ApiResponse<any>>({
     data: [],
     meta: {
@@ -92,11 +93,16 @@ export const useSessionsStore = defineStore("sessions", () => {
       appendSessionMedia(formData, "file", payload.bannerImage);
       appendSessionMedia(formData, "video", payload.bannerVideo);
 
-      await http.post(API_ENDPOINTS.SESSION.CREATE, formData);
+      await http.post(API_ENDPOINTS.SESSION.CREATE, formData, undefined, (progress) => {
+        uploadProgress.value = progress;
+      });
     }
     catch (error: unknown) {
       console.error(error, "Create Session Error");
       throw error;
+    }
+    finally {
+      uploadProgress.value = null;
     }
   };
 
@@ -120,11 +126,16 @@ export const useSessionsStore = defineStore("sessions", () => {
       }
       appendSessionMedia(formData, "file", payload.bannerImage, true);
       appendSessionMedia(formData, "video", payload.bannerVideo, true);
-      await http.patch(API_ENDPOINTS.SESSION.UPDATE(id), formData);
+      await http.patch(API_ENDPOINTS.SESSION.UPDATE(id), formData, undefined, (progress) => {
+        uploadProgress.value = progress;
+      });
     }
     catch (error: unknown) {
       console.error(error, "Update Session Error");
       throw error;
+    }
+    finally {
+      uploadProgress.value = null;
     }
   };
 
@@ -196,6 +207,7 @@ export const useSessionsStore = defineStore("sessions", () => {
 
   return {
     loading,
+    uploadProgress,
     sessions,
     sessionToCopy,
     sessionAttendance,

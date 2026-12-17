@@ -331,6 +331,15 @@ watch(
         </div>
       </div>
 
+      <div v-if="spaStore.uploadProgress !== null" class="border-t border-stone-200 px-5 py-3">
+        <div class="mb-1 flex justify-between text-xs text-secondary-500">
+          <span>{{ spaStore.uploadProgress === 100 ? "Saving media…" : "Uploading media" }}</span>
+          <span>{{ spaStore.uploadProgress }}%</span>
+        </div>
+        <div class="h-2 overflow-hidden rounded-full bg-stone-200">
+          <div class="h-full rounded-full bg-primary transition-[width]" :style="{ width: `${spaStore.uploadProgress}%` }" />
+        </div>
+      </div>
       <div
         class="flex items-center justify-between border-t border-stone-200 px-5 py-4"
       >

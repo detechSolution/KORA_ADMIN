@@ -27,6 +27,8 @@ type HttpClientConfig = {
   storage: ReturnType<typeof useStorage>;
 };
 
+type UploadProgressHandler = (progress: number) => void;
+
 let isRefreshing = false;
 let failedQueue: { resolve: (value?: unknown) => void; reject: (reason?: any) => void }[] = [];
 
@@ -52,14 +54,16 @@ function createHttpClient(config: HttpClientConfig) {
 
   async function request<T>(
     endpoint: string,
-    options: RequestInit & { _retry?: boolean } = {},
+    options: RequestInit & { _retry?: boolean; onUploadProgress?: UploadProgressHandler } = {},
   ): Promise<T> {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), timeout);
+    const isFormData = options.body instanceof FormData;
+    const requestTimeout = isFormData ? 10 * 60 * 1000 : timeout;
+    const timeoutId = setTimeout(() => controller.abort(), requestTimeout);
 
     try {
       const accessToken = getAccessToken();
-      const isFormData = options.body instanceof FormData;
+      const { onUploadProgress, ...requestOptions } = options;
       const headers: Record<string, string> = {
         ...(isFormData ? {} : { "Content-Type": "application/json" }),
         ...(options.headers as Record<string, string>),
@@ -69,11 +73,37 @@ function createHttpClient(config: HttpClientConfig) {
         headers.Authorization = `Bearer ${accessToken}`;
       }
 
-      const response = await fetch(`${baseURL}${endpoint}`, {
-        ...options,
-        signal: controller.signal,
-        headers,
-      });
+      const response = isFormData && onUploadProgress
+        ? await new Promise<Response>((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open(options.method ?? "GET", `${baseURL}${endpoint}`);
+            xhr.timeout = requestTimeout;
+            for (const [name, value] of Object.entries(headers)) {
+              xhr.setRequestHeader(name, value);
+            }
+            xhr.upload.onprogress = (event) => {
+              if (event.lengthComputable) {
+                onUploadProgress(Math.round((event.loaded / event.total) * 100));
+              }
+            };
+            xhr.onload = () => {
+              resolve(new Response(xhr.responseText, {
+                status: xhr.status,
+                statusText: xhr.statusText,
+                headers: { "Content-Type": xhr.getResponseHeader("Content-Type") ?? "application/json" },
+              }));
+            };
+            xhr.onerror = () => reject(new TypeError("Network request failed"));
+            xhr.ontimeout = () => reject(new Error("Request timeout"));
+            xhr.onabort = () => reject(new DOMException("The request was aborted", "AbortError"));
+            controller.signal.addEventListener("abort", () => xhr.abort(), { once: true });
+            xhr.send(options.body as FormData);
+          })
+        : await fetch(`${baseURL}${endpoint}`, {
+            ...requestOptions,
+            signal: controller.signal,
+            headers,
+          });
 
       clearTimeout(timeoutId);
 
@@ -177,12 +207,14 @@ function createHttpClient(config: HttpClientConfig) {
       endpoint: string,
       data: any,
       headers?: Record<string, string>,
+      onUploadProgress?: UploadProgressHandler,
     ): Promise<T> {
       const body = data instanceof FormData ? data : JSON.stringify(data);
       return request<T>(endpoint, {
         method: "POST",
         body,
         headers,
+        onUploadProgress,
       });
     },
     put<T>(
@@ -208,12 +240,14 @@ function createHttpClient(config: HttpClientConfig) {
       endpoint: string,
       data?: any,
       headers?: Record<string, string>,
+      onUploadProgress?: UploadProgressHandler,
     ): Promise<T> {
       const body = data instanceof FormData ? data : JSON.stringify(data);
       return request<T>(endpoint, {
         method: "PATCH",
         body,
         headers,
+        onUploadProgress,
       });
     },
   };

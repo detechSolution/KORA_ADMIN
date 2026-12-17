@@ -617,13 +617,24 @@ onMounted(async () => {
                 Next
               </base-button>
             </div>
-            <div v-else class="flex items-center justify-between">
-              <base-button variant="outline" @click="handleBack">
-                Back
-              </base-button>
-              <base-button :loading="loading" @click="handleCreateSession">
-                Create Session
-              </base-button>
+            <div v-else class="space-y-3">
+              <div v-if="sessionsStore.uploadProgress !== null" aria-live="polite">
+                <div class="mb-1 flex justify-between text-xs text-secondary-500">
+                  <span>{{ sessionsStore.uploadProgress === 100 ? "Saving media…" : "Uploading media" }}</span>
+                  <span>{{ sessionsStore.uploadProgress }}%</span>
+                </div>
+                <div class="h-2 overflow-hidden rounded-full bg-stone-200">
+                  <div class="h-full rounded-full bg-primary transition-[width]" :style="{ width: `${sessionsStore.uploadProgress}%` }" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between">
+                <base-button variant="outline" @click="handleBack">
+                  Back
+                </base-button>
+                <base-button :loading="loading" @click="handleCreateSession">
+                  Create Session
+                </base-button>
+              </div>
             </div>
           </UForm>
         </div>

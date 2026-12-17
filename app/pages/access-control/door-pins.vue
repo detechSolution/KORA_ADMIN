@@ -70,12 +70,15 @@ function closeEditor() {
   confirmation.value = "";
   showPin.value = false;
 }
+function sanitizePin(value: string) {
+  return value.replace(/\D/g, "").slice(0, 6);
+}
 async function save() {
   if (!can(ACCESS_CONTROL.PINS_MANAGE) || !selected.value || saving.value)
     return;
   formError.value = "";
-  if (!/^\d{4,8}$/.test(pin.value)) {
-    formError.value = "Enter a PIN containing 4 to 8 digits.";
+  if (!/^\d{4,6}$/.test(pin.value)) {
+    formError.value = "Enter a PIN containing 4 to 6 digits.";
     return;
   }
   if (pin.value !== confirmation.value) {
@@ -138,7 +141,7 @@ onMounted(refresh);
           Door keypad access
         </h2>
         <p class="mt-1 text-sm text-secondary-500">
-          Use a 4 to 8 digit PIN. Saved PINs are kept private; enter a new PIN to replace one.
+          Use a 4 to 6 digit PIN. Saved PINs are kept private; enter a new PIN to replace one.
         </p>
       </div>
       <div
@@ -222,11 +225,12 @@ onMounted(refresh);
             :type="showPin ? 'text' : 'password'"
             inputmode="numeric"
             autocomplete="new-password"
-            :maxlength="8"
+            :maxlength="6"
             :disabled="saving"
             required
-            placeholder="4 to 8 digits"
+            placeholder="4 to 6 digits"
             class="w-full"
+            @update:model-value="pin = sanitizePin($event)"
           />
         </label>
         <label class="flex flex-col gap-2 text-sm font-medium">
@@ -236,11 +240,12 @@ onMounted(refresh);
             :type="showPin ? 'text' : 'password'"
             inputmode="numeric"
             autocomplete="new-password"
-            :maxlength="8"
+            :maxlength="6"
             :disabled="saving"
             required
             placeholder="Re-enter the new PIN"
             class="w-full"
+            @update:model-value="confirmation = sanitizePin($event)"
           />
         </label>
         <label class="flex items-center gap-2 text-sm"><input

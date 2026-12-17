@@ -22,6 +22,7 @@ import { API_ENDPOINTS } from "~/config/constants";
 export const useSpaStore = defineStore("spa", () => {
   const http = getHttp();
   const loading = ref(false);
+  const uploadProgress = ref<number | null>(null);
   const spaInfo = ref<Spa | null>(null);
   const spaData = ref<SpaSubType[]>([]);
   const spaCategories = ref<SpaCategory[]>([]);
@@ -203,7 +204,9 @@ export const useSpaStore = defineStore("spa", () => {
         formData.append("file", payload.file);
       }
 
-      await http.patch(API_ENDPOINTS.SPA.UPDATE_SPA, formData);
+      await http.patch(API_ENDPOINTS.SPA.UPDATE_SPA, formData, undefined, (progress) => {
+        uploadProgress.value = progress;
+      });
     }
     catch (error: unknown) {
       console.error(error, "Update Spa Error");
@@ -211,6 +214,7 @@ export const useSpaStore = defineStore("spa", () => {
     }
     finally {
       loading.value = false;
+      uploadProgress.value = null;
     }
   };
 
@@ -230,6 +234,7 @@ export const useSpaStore = defineStore("spa", () => {
 
   return {
     loading,
+    uploadProgress,
     spaInfo,
     spaData,
     spaCategories,
