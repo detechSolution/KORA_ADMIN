@@ -1,5 +1,7 @@
 import * as z from "zod";
 
+import { MAX_IMAGE_UPLOAD_MB } from "~/utils/upload-limits";
+
 const imageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"];
 const videoTypes = ["video/mp4", "video/mpeg", "video/quicktime", "video/webm", "video/x-msvideo"];
 
@@ -8,7 +10,7 @@ function mediaSchema(kind: "image" | "video") {
     if (!(value instanceof File))
       return;
     const allowedTypes = kind === "image" ? imageTypes : videoTypes;
-    const limitMB = kind === "image" ? 2 : 100;
+    const limitMB = kind === "image" ? MAX_IMAGE_UPLOAD_MB : 100;
     if (!allowedTypes.includes(value.type)) {
       ctx.addIssue({
         code: "custom",

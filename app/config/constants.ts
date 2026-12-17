@@ -87,6 +87,10 @@ export const API_ENDPOINTS = {
     GET_MEMBER_PAYMENTS: (id: number) => `/api/v1/members/${id}/payments`,
     FREEZE: (id: number) => `/api/v1/members/${id}/membership-freeze`,
   },
+  FOUNDER_SIGNUPS: {
+    BASE: "/api/v1/administration/founder-signups",
+    EXPORT: "/api/v1/administration/founder-signups/export",
+  },
   MEMBERSHIP: {
     CREATE_PLAN: "/api/v1/membership-plans",
     GET_PLANS: "/api/v1/membership-plans",

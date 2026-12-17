@@ -37,6 +37,10 @@ export const PERMISSIONS_MEMBERS = {
   VIEW: "members.view",
 } as const;
 
+export const PERMISSIONS_FOUNDER_SIGNUPS = {
+  VIEW: "founder_signups.view",
+} as const;
+
 // ——— Membership Plans ———
 export const PERMISSIONS_MEMBERSHIP_PLANS = {
   CREATE: "membership_plans.create",

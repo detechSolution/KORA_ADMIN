@@ -480,7 +480,7 @@ onMounted(async () => {
                 Back
               </base-button>
               <base-button :loading="loading" @click="handleSubmit">
-                Create Session
+                {{ isEditMode ? "Save Changes" : "Create Sub-type" }}
               </base-button>
             </div>
             <!-- <div class="rounded-3xl border border-stone-200 bg-white shadow-sm">

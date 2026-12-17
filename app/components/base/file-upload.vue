@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 
+import { MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB } from "~/utils/upload-limits";
+
 const props = withDefaults(defineProps<Props>(), {
   label: "",
   name: "",
@@ -9,13 +11,12 @@ const props = withDefaults(defineProps<Props>(), {
   highlight: true,
   multiple: false,
   required: false,
+  maxFileSize: MAX_IMAGE_UPLOAD_BYTES,
 });
 
 const emit = defineEmits<{
   (e: "update:modelValue", file: ModelValue): void;
 }>();
-
-const MAX_IMAGE_SIZE = 2 * 1024 * 1024;
 
 type FileType = "image" | "video" | "both";
 
@@ -32,6 +33,7 @@ type Props = {
   classNames?: string;
   multiple?: boolean;
   required?: boolean;
+  maxFileSize?: number;
 };
 
 const sizeError = ref<string | null>(null);
@@ -45,8 +47,9 @@ function validateImageSize(value: ModelValue): boolean {
     return true;
   const incoming = Array.isArray(value) ? value : (value ? [value] : []);
   for (const f of incoming) {
-    if (f instanceof File && isImageFile(f) && f.size > MAX_IMAGE_SIZE) {
-      sizeError.value = `Image "${f.name}" exceeds the 2MB size limit.`;
+    if (f instanceof File && isImageFile(f) && f.size > props.maxFileSize) {
+      const limitMB = Math.floor(props.maxFileSize / 1024 / 1024);
+      sizeError.value = `Image "${f.name}" exceeds the ${limitMB}MB size limit.`;
       return false;
     }
   }
@@ -126,7 +129,7 @@ function getAcceptTypes(fileType: FileType): string {
 function getDefaultDescription(fileType: FileType): string {
   switch (fileType) {
     case "image":
-      return "SVG, PNG, JPG or GIF (Max 5 MB)";
+      return `SVG, PNG, JPG or GIF (Max ${MAX_IMAGE_UPLOAD_MB} MB)`;
     case "video":
       return "MP4, WebM, MOV or MKV";
     case "both":

@@ -46,8 +46,8 @@ const { can } = usePermission();
       <h3 class="text-lg font-bold text-secondary-900">
         {{ name }}
       </h3>
-      <base-badge :color="isActive ? 'success' : 'red'">
-        {{ isActive ? "Active" : "Expired" }}
+      <base-badge :status="isActive ? 'active' : 'inactive'">
+        {{ isActive ? "Active" : "Inactive" }}
       </base-badge>
     </div>
     <!-- Content -->

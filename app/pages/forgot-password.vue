@@ -27,7 +27,7 @@ const emailState = reactive({ email: "" });
 // Step 2: OTP
 const otpFormRef = ref<InstanceType<typeof UForm> | null>(null);
 const otpSchema = z.object({
-  otp: z.string().min(1, "OTP Code is required").length(6, "OTP must be 6 digits"),
+  otp: z.string().min(1, "OTP Code is required").length(6, "The code must be 6 characters."),
 });
 const otpState = reactive({ otp: "" });
 
@@ -60,10 +60,10 @@ const currentStepTitle = computed(() => {
 
 const currentStepDescription = computed(() => {
   switch (step.value) {
-    case 1: return "Enter your email to receive a reset link.";
+    case 1: return "Enter your email to receive a reset code.";
     case 2: return "Enter the OTP code sent to your email.";
     case 3: return "Create a strong password for your account.";
-    default: return "Enter your email to receive a reset link.";
+    default: return "Enter your email to receive a reset code.";
   }
 });
 
@@ -102,6 +102,7 @@ async function handleEmailSubmit(): Promise<void> {
 }
 
 async function handleOtpSubmit(): Promise<void> {
+  otpState.otp = otpState.otp.toUpperCase();
   await handleFormSubmit(otpFormRef, async () => {
     try {
       await authStore.verifyResetOtp({ email: emailState.email, code: otpState.otp });
@@ -238,7 +239,7 @@ async function handlePasswordSubmit(): Promise<void> {
             label="OTP Code"
             placeholder="Enter OTP Code"
             autocomplete="one-time-code"
-            inputmode="numeric"
+            type="text"
           />
           <base-button
             type="submit"

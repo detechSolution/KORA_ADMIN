@@ -13,6 +13,7 @@ import {
   ACCESS_LOGS,
   PERMISSIONS_ADMINISTRATION,
   PERMISSIONS_BOOKINGS,
+  PERMISSIONS_FOUNDER_SIGNUPS,
   PERMISSIONS_INSTRUCTORS,
   PERMISSIONS_KORA_PASSES,
   PERMISSIONS_MAILS,
@@ -169,6 +170,7 @@ const rawItems: NavItemWithPermission[] = [{
   defaultOpen: false,
   children: [
     { label: "Members & Guests", to: "/members/members-list", icon: ICONS.USERS, permission: PERMISSIONS_MEMBERS.VIEW },
+    { label: "Founder signups", to: "/members/founder-signups", icon: ICONS.USERS, permission: PERMISSIONS_FOUNDER_SIGNUPS.VIEW },
     { label: "Membership Plans", to: "/members/plans", icon: ICONS.BADGE_CHECK, permission: PERMISSIONS_MEMBERSHIP_PLANS.VIEW },
   ],
 }, {
