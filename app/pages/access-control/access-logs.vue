@@ -6,9 +6,16 @@ import { ICONS } from "~/config/icons";
 import { useAccessControlStore } from "~/stores/access-control";
 import { formatNepalTime, formatShortDate } from "~/utils/common";
 
-definePageMeta({ auth: true, layout: "dashboard", permission: "access_logs.view" });
+definePageMeta({
+  auth: true,
+  layout: "dashboard",
+  permission: "access_logs.view",
+});
 
-const typeOptions = [{ label: "Member", value: "member" }, { label: "Non-Member", value: "non_member" }];
+const typeOptions = [
+  { label: "Member", value: "member" },
+  { label: "Non-Member", value: "non_member" },
+];
 const gateOptions = [
   { label: "Main Gate", value: "1" },
   { label: "Recovery Space", value: "2" },
@@ -19,21 +26,47 @@ const columns = [
   { id: "type", accessorKey: "type", header: "Type" },
   { id: "gate", accessorKey: "gate", header: "Gate" },
   { id: "entryMethod", accessorKey: "entryMethod", header: "Entry Method" },
-  { id: "entryDateTime", accessorKey: "entryDateTime", header: "Entry Date & Time" },
+  { id: "accessResult", accessorKey: "accessResult", header: "Result" },
+  {
+    id: "entryDateTime",
+    accessorKey: "entryDateTime",
+    header: "Entry Date & Time",
+  },
 ];
 const store = useAccessControlStore();
 const { pagination } = usePagination(10);
-const state = ref({ search: "", entryDate: null as string | null, type: null as string | null, gate: null as string | null });
+const state = ref({
+  search: "",
+  entryDate: null as string | null,
+  type: null as string | null,
+  gate: null as string | null,
+});
 const logs = computed(() => store.accessLogs);
-const hasActiveFilters = computed(() => Boolean(state.value.search || state.value.entryDate || state.value.type || state.value.gate));
+const hasActiveFilters = computed(() =>
+  Boolean(
+    state.value.search ||
+    state.value.entryDate ||
+    state.value.type ||
+    state.value.gate,
+  ),
+);
 
 function getGateLabel(gate: string, doorNumber?: number): string {
   const number = doorNumber ?? Number.parseInt(gate.replace(/\D/g, ""), 10);
-  return gateOptions.find(option => Number(option.value) === number)?.label || gate;
+  return (
+    gateOptions.find((option) => Number(option.value) === number)?.label || gate
+  );
 }
 
 async function fetchLogs(): Promise<void> {
-  await store.fetchAccessLogs({ page: pagination.value.page, limit: pagination.value.pageSize, q: state.value.search, entryDate: state.value.entryDate, type: state.value.type, gate: state.value.gate });
+  await store.fetchAccessLogs({
+    page: pagination.value.page,
+    limit: pagination.value.pageSize,
+    q: state.value.search,
+    entryDate: state.value.entryDate,
+    type: state.value.type,
+    gate: state.value.gate,
+  });
 }
 function search(): void {
   pagination.value.page = 1;
@@ -49,16 +82,14 @@ onMounted(fetchLogs);
 <template>
   <div class="flex flex-col gap-6">
     <base-page-header>
-      <template #title>
-        Access Logs
-      </template>
-      <template #description>
-        View access logs based on gate entries
-      </template>
+      <template #title> Access Logs </template>
+      <template #description> View access logs based on gate entries </template>
     </base-page-header>
 
     <div class="bg-card rounded-xl p-4 sm:p-6 flex flex-col gap-4">
-      <div class="flex flex-col sm:flex-row gap-2 items-start sm:items-end flex-wrap">
+      <div
+        class="flex flex-col sm:flex-row gap-2 items-start sm:items-end flex-wrap"
+      >
         <base-input
           v-model="state.search"
           name="search"
@@ -133,12 +164,27 @@ onMounted(fetchLogs);
         <template #type-cell="{ row }">
           <base-badge :status="row.original.type" />
         </template>
+        <template #accessResult-cell="{ row }">
+          <div class="flex flex-col items-start gap-1">
+            <base-badge :status="row.original.accessResult" />
+            <span
+              v-if="row.original.accessReason"
+              class="text-xs text-secondary-500"
+            >
+              {{ row.original.accessReason }}
+            </span>
+          </div>
+        </template>
         <template #eventName-cell="{ row }">
           <div>
             <p class="text-sm text-secondary">
               {{ row.original.eventName }}
-            </p><p class="text-xs text-secondary-400">
-              {{ row.original.direction }}{{ row.original.cardNumber ? ` · ${row.original.cardNumber}` : "" }}
+            </p>
+            <p class="text-xs text-secondary-400">
+              {{ row.original.direction
+              }}{{
+                row.original.cardNumber ? ` · ${row.original.cardNumber}` : ""
+              }}
             </p>
           </div>
         </template>
@@ -158,7 +204,12 @@ onMounted(fetchLogs);
         :total="logs.meta.total"
         :items-per-page="pagination.pageSize"
         :disabled="store.loading"
-        @update:page="(page) => { pagination.page = page; fetchLogs(); }"
+        @update:page="
+          (page) => {
+            pagination.page = page;
+            fetchLogs();
+          }
+        "
       />
     </div>
   </div>

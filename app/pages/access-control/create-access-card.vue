@@ -11,7 +11,10 @@ import { ICONS } from "~/config/icons";
 import { useAccessControlStore } from "~/stores/access-control";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
-import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
+import {
+  isValidPhoneNumber,
+  PHONE_NUMBER_VALIDATION_MESSAGE,
+} from "~/utils/phone-number";
 
 definePageMeta({
   auth: true,
@@ -64,9 +67,9 @@ const schema = z
       });
     }
     if (
-      form.userType === "non_existing_user"
-      && form.phoneNumber.trim()
-      && !isValidPhoneNumber(form.phoneNumber)
+      form.userType === "non_existing_user" &&
+      form.phoneNumber.trim() &&
+      !isValidPhoneNumber(form.phoneNumber)
     ) {
       context.addIssue({
         code: "custom",
@@ -116,8 +119,7 @@ function applyMemberDates(member: MemberOption | null): void {
     state.validFrom = member.startDate;
     state.validUntil = member.endDate;
     state.removeExpiration = false;
-  }
-  else if (isExistingUser.value) {
+  } else if (isExistingUser.value) {
     state.validFrom = null;
     state.validUntil = null;
   }
@@ -149,8 +151,7 @@ watch(
 async function createAccessCard(): Promise<void> {
   try {
     await formRef.value?.validate();
-  }
-  catch {
+  } catch {
     return;
   }
 
@@ -161,9 +162,9 @@ async function createAccessCard(): Promise<void> {
       fullName:
         state.fullName.trim() || selectedMember.value?.fullName || undefined,
       phoneNumber:
-        state.phoneNumber.trim()
-        || selectedMember.value?.phoneNumber
-        || undefined,
+        state.phoneNumber.trim() ||
+        selectedMember.value?.phoneNumber ||
+        undefined,
       cardNumber: state.cardNumber.trim(),
       doorNumbers: state.doorNumbers,
       validFrom: state.removeExpiration ? null : state.validFrom,
@@ -176,11 +177,12 @@ async function createAccessCard(): Promise<void> {
       payload.validUntil = null;
     }
 
-    await accessControlStore.createAccessCard(payload);
-    success({ message: "Access card created successfully" });
+    const result = await accessControlStore.createAccessCard(payload);
+    success({
+      message: result.controllerNotice || "Access card created successfully",
+    });
     router.push("/access-control/access-cards");
-  }
-  catch (error) {
+  } catch (error) {
     showError({
       message: getApiErrorMessage(error, "Failed to create booking"),
     });
@@ -193,9 +195,7 @@ onMounted(loadMembers);
 <template>
   <div class="flex flex-col gap-6">
     <base-page-header>
-      <template #title>
-        Create Access Card
-      </template>
+      <template #title> Create Access Card </template>
       <template #description>
         Create, assign and set validity to the access card
       </template>
@@ -215,9 +215,7 @@ onMounted(loadMembers);
         class="md:w-[230px] shrink-0 rounded-md border border-border bg-stone-50 self-stretch"
       >
         <div class="p-3">
-          <h2 class="text-sm font-semibold">
-            User Type
-          </h2>
+          <h2 class="text-sm font-semibold">User Type</h2>
           <p class="mt-1 text-[11px] text-secondary-500">
             Is this user existing or non-existing? Select accordingly.
           </p>
@@ -288,9 +286,7 @@ onMounted(loadMembers);
             />
 
             <UFormField name="doorNumbers" class="mt-4">
-              <p class="mb-2 text-sm font-medium">
-                Door Access
-              </p>
+              <p class="mb-2 text-sm font-medium">Door Access</p>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button
                   v-for="door in doorOptions"
@@ -305,8 +301,8 @@ onMounted(loadMembers);
                   @click="
                     state.doorNumbers = state.doorNumbers.includes(door.value)
                       ? state.doorNumbers.filter(
-                        (number) => number !== door.value,
-                      )
+                          (number) => number !== door.value,
+                        )
                       : [...state.doorNumbers, door.value]
                   "
                 >
@@ -320,9 +316,7 @@ onMounted(loadMembers);
               class="mt-4 flex items-center justify-between rounded-md bg-stone-50 px-3 py-2"
             >
               <div>
-                <p class="text-sm font-medium">
-                  Remove Expiration
-                </p>
+                <p class="text-sm font-medium">Remove Expiration</p>
                 <p class="text-xs text-secondary-500">
                   Turn this option on to make the card valid forever without an
                   expiration date.

@@ -3,19 +3,19 @@ import { computed, useSlots } from "vue";
 
 import { ICONS } from "~/config/icons";
 
-type BadgeColor
-  = | "primary"
-    | "emerald"
-    | "red"
-    | "amber"
-    | "orange"
-    | "blue"
-    | "indigo"
-    | "sky"
-    | "muted"
-    | "success"
-    | "purple"
-    | "yellow";
+type BadgeColor =
+  | "primary"
+  | "emerald"
+  | "red"
+  | "amber"
+  | "orange"
+  | "blue"
+  | "indigo"
+  | "sky"
+  | "muted"
+  | "success"
+  | "purple"
+  | "yellow";
 
 type Props = {
   color?: BadgeColor;
@@ -35,63 +35,68 @@ const props = withDefaults(defineProps<Props>(), {
 
 const slots = useSlots();
 
-const STATUS_MAP: Record<string, { color: BadgeColor; label: string; icon?: string }> = {
-  "paid": { color: "emerald", label: "Paid" },
-  "refunded": { color: "amber", label: "Refunded" },
-  "failed": { color: "red", label: "Failed" },
-  "pending": { color: "amber", label: "Pending" },
-  "processing": { color: "blue", label: "Processing" },
-  "completed": { color: "success", label: "Completed" },
-  "cancelled": { color: "red", label: "Cancelled" },
+const STATUS_MAP: Record<
+  string,
+  { color: BadgeColor; label: string; icon?: string }
+> = {
+  paid: { color: "emerald", label: "Paid" },
+  refunded: { color: "amber", label: "Refunded" },
+  failed: { color: "red", label: "Failed" },
+  pending: { color: "amber", label: "Pending" },
+  processing: { color: "blue", label: "Processing" },
+  completed: { color: "success", label: "Completed" },
+  cancelled: { color: "red", label: "Cancelled" },
   "no refund free": { color: "muted", label: "No refund (free)" },
   "partly cancelled": { color: "amber", label: "Partly Cancelled" },
-  "canceled": { color: "red", label: "Canceled" },
-  "cancellation processing": { color: "amber", label: "Cancellation Processing" },
-  "active": { color: "emerald", label: "Active" },
-  "valid": { color: "emerald", label: "Valid" },
-  "invalid": { color: "red", label: "Invalid" },
-  "inactive": { color: "muted", label: "Inactive" },
-  "cash": { color: "purple", label: "Cash", icon: ICONS.BANKNOTE },
-  "online": { color: "blue", label: "Online", icon: ICONS.WIFI },
-  "class": { color: "blue", label: "Class" },
-  "event": { color: "emerald", label: "Event" },
-  "workshop": { color: "purple", label: "Workshop" },
-  "confirmed": { color: "emerald", label: "Confirmed", icon: ICONS.CHECK_CIRCLE },
-  "requested": { color: "yellow", label: "Pending" },
-  "approved": { color: "emerald", label: "Approved" },
-  "rejected": { color: "red", label: "Rejected" },
-  "session": { color: "purple", label: "Session" },
-  "user": { color: "yellow", label: "User" },
-  "spa": { color: "blue", label: "Spa" },
-  "passes": { color: "emerald", label: "Pass" },
-  "member": { color: "blue", label: "Member" },
-  "non_member": { color: "purple", label: "Non-Member" },
-  "guest": { color: "purple", label: "Guest" },
-  "monthly": { color: "blue", label: "Monthly" },
-  "yearly": { color: "emerald", label: "Yearly" },
-  "quarterly": { color: "orange", label: "Quarterly" },
-  "expired": { color: "red", label: "Expired" },
-  "frozen": { color: "blue", label: "Frozen" },
+  canceled: { color: "red", label: "Canceled" },
+  "cancellation processing": {
+    color: "amber",
+    label: "Cancellation Processing",
+  },
+  active: { color: "emerald", label: "Active" },
+  valid: { color: "emerald", label: "Valid" },
+  invalid: { color: "red", label: "Invalid" },
+  inactive: { color: "muted", label: "Inactive" },
+  cash: { color: "purple", label: "Cash", icon: ICONS.BANKNOTE },
+  online: { color: "blue", label: "Online", icon: ICONS.WIFI },
+  class: { color: "blue", label: "Class" },
+  event: { color: "emerald", label: "Event" },
+  workshop: { color: "purple", label: "Workshop" },
+  confirmed: { color: "emerald", label: "Confirmed", icon: ICONS.CHECK_CIRCLE },
+  requested: { color: "yellow", label: "Pending" },
+  granted: { color: "emerald", label: "Granted" },
+  denied: { color: "red", label: "Refused" },
+  approved: { color: "emerald", label: "Approved" },
+  rejected: { color: "red", label: "Rejected" },
+  session: { color: "purple", label: "Session" },
+  user: { color: "yellow", label: "User" },
+  spa: { color: "blue", label: "Spa" },
+  passes: { color: "emerald", label: "Pass" },
+  member: { color: "blue", label: "Member" },
+  non_member: { color: "purple", label: "Non-Member" },
+  guest: { color: "purple", label: "Guest" },
+  monthly: { color: "blue", label: "Monthly" },
+  yearly: { color: "emerald", label: "Yearly" },
+  quarterly: { color: "orange", label: "Quarterly" },
+  expired: { color: "red", label: "Expired" },
+  frozen: { color: "blue", label: "Frozen" },
 };
 
 function formatText(text: string): string {
   return text
     .replace(/_/g, " ")
     .split(" ")
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join(" ");
 }
 
 function getSlotText(): string | null {
-  if (!slots.default)
-    return null;
+  if (!slots.default) return null;
   const slotContent = slots.default();
-  if (!slotContent || slotContent.length === 0)
-    return null;
+  if (!slotContent || slotContent.length === 0) return null;
 
   const firstChild = slotContent[0];
-  if (!firstChild)
-    return null;
+  if (!firstChild) return null;
   if (typeof firstChild.children === "string") {
     return firstChild.children.trim();
   }
@@ -99,17 +104,14 @@ function getSlotText(): string | null {
 }
 
 const statusConfig = computed(() => {
-  if (!props.status)
-    return null;
+  if (!props.status) return null;
   const key = props.status.toLowerCase().replace(/_/g, " ");
   return STATUS_MAP[key] || null;
 });
 
 const badgeColor = computed(() => {
-  if (props.color)
-    return props.color;
-  if (statusConfig.value)
-    return statusConfig.value.color;
+  if (props.color) return props.color;
+  if (statusConfig.value) return statusConfig.value.color;
   return "primary";
 });
 
@@ -128,16 +130,13 @@ const badgeLabel = computed(() => {
   }
 
   // No slot, use status prop
-  if (statusConfig.value)
-    return statusConfig.value.label;
-  if (props.status)
-    return formatText(props.status);
+  if (statusConfig.value) return statusConfig.value.label;
+  if (props.status) return formatText(props.status);
   return "";
 });
 
 const badgeIcon = computed(() => {
-  if (!props.showIcon)
-    return undefined;
+  if (!props.showIcon) return undefined;
   return statusConfig.value?.icon;
 });
 
@@ -165,11 +164,7 @@ const colorClasses = computed(() => {
     class="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium shadow-sm"
     :class="[colorClasses, props.class, { uppercase }]"
   >
-    <UIcon
-      v-if="badgeIcon"
-      :name="badgeIcon"
-      class="h-3 w-3"
-    />
+    <UIcon v-if="badgeIcon" :name="badgeIcon" class="h-3 w-3" />
     {{ badgeLabel }}
   </span>
 </template>

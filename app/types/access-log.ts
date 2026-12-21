@@ -7,6 +7,8 @@ export type AccessLog = {
   doorNumber: number;
   entryMethod: string;
   eventName: string;
+  accessResult?: "granted" | "denied";
+  accessReason?: string | null;
   direction: string;
   cardNumber: string | null;
   entryDateTime: string;

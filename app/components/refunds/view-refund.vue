@@ -53,71 +53,105 @@ const state = reactive<FormState>({
   refundNotes: "",
 });
 
-const cancellationStatusOptions = [
-  { label: "Rejected", value: "rejected" },
-  { label: "Requested", value: "requested" },
-  { label: "Approved", value: "approved" },
-  { label: "Refunded", value: "processed" },
-];
 const loading = ref(false);
 const detailsLoading = ref(true);
 const cancellationDetails = computed(() => financeStore.cancellationDetails);
-const canUpdateRefund = computed(() => ["requested", "approved"].includes(cancellationDetails.value?.refund?.status));
-const isTerminalRefund = computed(() => ["processed", "rejected", "no_refund_free"].includes(cancellationDetails.value?.refund?.status));
-const showAdminActions = computed(() => canUpdateRefund.value || isTerminalRefund.value);
+const canUpdateRefund = computed(() =>
+  ["requested", "approved"].includes(cancellationDetails.value?.refund?.status),
+);
+const isTerminalRefund = computed(() =>
+  ["processed", "rejected", "no_refund_free"].includes(
+    cancellationDetails.value?.refund?.status,
+  ),
+);
+const showAdminActions = computed(
+  () => canUpdateRefund.value || isTerminalRefund.value,
+);
+const refundStatusLabels: Record<string, string> = {
+  requested: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  processed: "Refunded",
+  no_refund_free: "No refund (free)",
+};
+const refundStatusLabel = computed(
+  () =>
+    refundStatusLabels[cancellationDetails.value?.refund?.status ?? ""] ?? "",
+);
+const cancellationStatusOptions = computed(() => {
+  switch (cancellationDetails.value?.refund?.status) {
+    case "requested":
+      return [
+        { label: "Approved", value: "approved" },
+        { label: "Rejected", value: "rejected" },
+      ];
+    case "approved":
+      return [{ label: "Refunded", value: "processed" }];
+    default:
+      return [];
+  }
+});
 const originalStatus = ref("");
 const contentScrollRef = ref<HTMLElement | null>(null);
 
-const schema = z.object({
-  status: z.string(),
-  refundAmount: z.union([z.string(), z.number()]).optional(),
-  refundReceipt: z.any().optional(),
-  refundNotes: z.string().optional(),
-}).superRefine((form, context) => {
-  if (form.status === originalStatus.value) {
-    context.addIssue({
-      code: "custom",
-      message: "Please select a new status before updating this refund.",
-      path: ["status"],
-    });
-  }
-
-  if (form.status === "approved") {
-    const amount = String(form.refundAmount ?? "").trim();
-    if (!amount || Number(amount) <= 0) {
+const schema = z
+  .object({
+    status: z.string(),
+    refundAmount: z.union([z.string(), z.number()]).optional(),
+    refundReceipt: z.any().optional(),
+    refundNotes: z.string().optional(),
+  })
+  .superRefine((form, context) => {
+    if (form.status === originalStatus.value) {
       context.addIssue({
         code: "custom",
-        message: "Please enter a refund amount greater than zero.",
-        path: ["refundAmount"],
+        message: "Please select a new status before updating this refund.",
+        path: ["status"],
       });
     }
-    if (!form.refundReceipt) {
+
+    if (["approved", "processed"].includes(form.status)) {
+      const amount = String(form.refundAmount ?? "").trim();
+      if (!amount || Number(amount) <= 0) {
+        context.addIssue({
+          code: "custom",
+          message: "Please enter a refund amount greater than zero.",
+          path: ["refundAmount"],
+        });
+      }
+    }
+    if (
+      form.status === "processed" &&
+      !form.refundReceipt &&
+      !receiptUrl.value
+    ) {
       context.addIssue({
         code: "custom",
         message: "Please upload the refund receipt.",
         path: ["refundReceipt"],
       });
+    } else if (form.status === "rejected" && !form.refundNotes?.trim()) {
+      context.addIssue({
+        code: "custom",
+        message: "Please add a note explaining why this refund was rejected.",
+        path: ["refundNotes"],
+      });
     }
-  }
-  else if (form.status === "rejected" && !form.refundNotes?.trim()) {
-    context.addIssue({
-      code: "custom",
-      message: "Please add a note explaining why this refund was rejected.",
-      path: ["refundNotes"],
-    });
-  }
-});
-const showRefundAmount = computed(() => ["approved", "processed"].includes(state.status));
-const showReceiptUpload = computed(() => ["approved", "processed"].includes(state.status));
-const showRefundNotes = computed(() => ["approved", "rejected"].includes(state.status));
+  });
+const showRefundAmount = computed(() =>
+  ["approved", "processed"].includes(state.status),
+);
+const showReceiptUpload = computed(() => state.status === "processed");
+const showRefundNotes = computed(() =>
+  ["approved", "rejected"].includes(state.status),
+);
 const receiptUrl = computed(() => {
   const url = cancellationDetails.value?.refund?.receiptUrl;
   return typeof url === "string" ? url.trim() : "";
 });
 
 function formatActor(actor?: { name?: string; role?: string } | null): string {
-  if (!actor?.name)
-    return "N/A";
+  if (!actor?.name) return "N/A";
 
   const role = actor.role ? normalizeText(actor.role) : "";
 
@@ -133,8 +167,14 @@ const customerInformation = computed<InformationItem[]>(() => {
     { label: "Booking ID", value: item?.referenceCode || "N/A" },
     { label: "Service", value: item?.itemName || "N/A" },
     { label: "Tickets cancelled", value: String(details?.quantity ?? "N/A") },
-    { label: "Requested amount", value: `NPR ${details?.requestedAmount ?? "N/A"}` },
-    { label: "Credit note", value: details?.refund?.tiggCreditNoteCode || "N/A" },
+    {
+      label: "Requested amount",
+      value: `NPR ${details?.requestedAmount ?? "N/A"}`,
+    },
+    {
+      label: "Credit note",
+      value: details?.refund?.tiggCreditNoteCode || "N/A",
+    },
     { label: "Scheduled Date", value: formatDate(item?.scheduleDate) || "N/A" },
   ];
 });
@@ -142,19 +182,48 @@ const customerInformation = computed<InformationItem[]>(() => {
 const cancellationInformation = computed<DetailItem[]>(() => {
   const details = cancellationDetails.value;
   return [
-    { label: "Canceled Date", value: formatDate(details?.refund?.cancelledAt) || "N/A", icon: ICONS.CALENDAR },
-    { label: "Canceled By", value: formatActor(details?.request?.requestedBy), icon: ICONS.USER_PEN },
+    {
+      label: "Canceled Date",
+      value: formatDate(details?.refund?.cancelledAt) || "N/A",
+      icon: ICONS.CALENDAR,
+    },
+    {
+      label: "Canceled By",
+      value: formatActor(details?.request?.requestedBy),
+      icon: ICONS.USER_PEN,
+    },
   ];
 });
 
 const refundInformation = computed<DetailItem[]>(() => {
   const details = cancellationDetails.value;
   return [
-    { label: "Refund Requested", value: formatDate(details?.refund?.requestedAt) || "N/A", icon: ICONS.CALENDAR },
-    { label: "Refunded Processed Date", value: formatDate(details?.refund?.refundedAt) || "N/A", icon: ICONS.CALENDAR },
-    { label: "Original Amount", value: `NPR ${details?.items?.amount ?? "N/A"}`, icon: ICONS.MONEY },
-    { label: "Refunded Amount", value: `NPR ${details?.refund?.amount ?? "N/A"}`, icon: ICONS.MONEY, green: true },
-    { label: "Action Taken By", value: formatActor(details?.request?.processedBy), icon: ICONS.USER_PEN },
+    {
+      label: "Refund Requested",
+      value: formatDate(details?.refund?.requestedAt) || "N/A",
+      icon: ICONS.CALENDAR,
+    },
+    {
+      label: "Refunded on",
+      value: formatDate(details?.refund?.refundedAt) || "N/A",
+      icon: ICONS.CALENDAR,
+    },
+    {
+      label: "Original Amount",
+      value: `NPR ${details?.items?.amount ?? "N/A"}`,
+      icon: ICONS.MONEY,
+    },
+    {
+      label: "Refunded Amount",
+      value: `NPR ${details?.refund?.amount ?? "N/A"}`,
+      icon: ICONS.MONEY,
+      green: true,
+    },
+    {
+      label: "Action Taken By",
+      value: formatActor(details?.request?.processedBy),
+      icon: ICONS.USER_PEN,
+    },
   ];
 });
 
@@ -162,23 +231,24 @@ async function fetchCancellationDetails(): Promise<void> {
   try {
     detailsLoading.value = true;
     await financeStore.fetchCancellationDetails(props.cancellationId);
-  }
-  catch (error) {
-    showError({ message: getApiErrorMessage(error, "Failed to fetch cancellation details") });
-  }
-  finally {
+  } catch (error) {
+    showError({
+      message: getApiErrorMessage(
+        error,
+        "Failed to fetch cancellation details",
+      ),
+    });
+  } finally {
     detailsLoading.value = false;
   }
 }
 
 async function handleUpdate(): Promise<void> {
-  if (!props.cancellationId)
-    return;
+  if (!props.cancellationId) return;
 
   try {
     await formRef.value?.validate();
-  }
-  catch {
+  } catch {
     return;
   }
 
@@ -186,7 +256,10 @@ async function handleUpdate(): Promise<void> {
   try {
     const formData = new FormData();
     formData.append("refundStatus", state.status);
-    const refundAmount = state.status === "rejected" ? "0" : String(state.refundAmount ?? "").trim();
+    const refundAmount =
+      state.status === "rejected"
+        ? "0"
+        : String(state.refundAmount ?? "").trim();
     if (refundAmount) {
       formData.append("refundAmount", String(Number(refundAmount)));
     }
@@ -201,11 +274,11 @@ async function handleUpdate(): Promise<void> {
     await financeStore.updateRefund(props.cancellationId, formData);
     showSuccess({ message: "Refund updated successfully" });
     emit("closeAndRefetch");
-  }
-  catch (error) {
-    showError({ message: getApiErrorMessage(error, "Failed to update cancellation") });
-  }
-  finally {
+  } catch (error) {
+    showError({
+      message: getApiErrorMessage(error, "Failed to update cancellation"),
+    });
+  } finally {
     loading.value = false;
   }
 }
@@ -222,26 +295,35 @@ watch(cancellationDetails, (details) => {
   }
 
   if (details?.refund?.status) {
-    state.status = details.refund.status;
+    state.status = ["processed", "rejected", "no_refund_free"].includes(
+      details.refund.status,
+    )
+      ? details.refund.status
+      : "";
     originalStatus.value = details.refund.status;
-    state.refundAmount = String(details.refund.amount ?? details.requestedAmount ?? "");
+    state.refundAmount = String(
+      details.refund.amount ?? details.requestedAmount ?? "",
+    );
     state.refundNotes = details.request?.refundNotes || "";
   }
 });
 
-watch(() => state.status, async (status, previousStatus) => {
-  if (status !== "approved") {
-    state.refundReceipt = null;
-  }
+watch(
+  () => state.status,
+  async (status, previousStatus) => {
+    if (status !== "processed") {
+      state.refundReceipt = null;
+    }
 
-  if (previousStatus && status !== previousStatus && canUpdateRefund.value) {
-    await nextTick();
-    contentScrollRef.value?.scrollTo({
-      top: contentScrollRef.value.scrollHeight,
-      behavior: "smooth",
-    });
-  }
-});
+    if (previousStatus && status !== previousStatus && canUpdateRefund.value) {
+      await nextTick();
+      contentScrollRef.value?.scrollTo({
+        top: contentScrollRef.value.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  },
+);
 </script>
 
 <template>
@@ -266,9 +348,7 @@ watch(() => state.status, async (status, previousStatus) => {
         class="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5"
       >
         <!-- Customer Information -->
-        <h2 class="text-sm font-semibold">
-          BOOKING INFORMATION
-        </h2>
+        <h2 class="text-sm font-semibold">BOOKING INFORMATION</h2>
 
         <div class="grid w-full grid-cols-[auto_auto] justify-between gap-4">
           <div
@@ -288,9 +368,7 @@ watch(() => state.status, async (status, previousStatus) => {
         <USeparator />
 
         <!-- Cancellation Details -->
-        <h2 class="text-sm font-semibold">
-          CANCELLATION DETAILS
-        </h2>
+        <h2 class="text-sm font-semibold">CANCELLATION DETAILS</h2>
 
         <div class="grid grid-cols-2 gap-3">
           <RefundsDetailCard
@@ -305,12 +383,10 @@ watch(() => state.status, async (status, previousStatus) => {
         <USeparator />
 
         <div class="flex justify-between">
-          <h2 class="text-sm font-semibold">
-            REFUND DETAILS
-          </h2>
+          <h2 class="text-sm font-semibold">REFUND DETAILS</h2>
 
           <base-badge :status="cancellationDetails?.refund?.status">
-            {{ cancellationDetails?.refund?.status }}
+            {{ refundStatusLabel }}
           </base-badge>
         </div>
 
@@ -326,11 +402,17 @@ watch(() => state.status, async (status, previousStatus) => {
           />
         </div>
 
-        <div v-if="receiptUrl && cancellationDetails?.refund?.status === 'approved'" class="flex flex-col gap-3">
+        <div
+          v-if="
+            receiptUrl &&
+            ['approved', 'processed'].includes(
+              cancellationDetails?.refund?.status,
+            )
+          "
+          class="flex flex-col gap-3"
+        >
           <USeparator />
-          <h2 class="text-sm font-semibold">
-            REFUND RECEIPT
-          </h2>
+          <h2 class="text-sm font-semibold">REFUND RECEIPT</h2>
           <a
             :href="receiptUrl"
             target="_blank"
@@ -341,15 +423,13 @@ watch(() => state.status, async (status, previousStatus) => {
               :src="receiptUrl"
               alt="Refund receipt"
               class="max-h-72 w-full object-contain"
-            >
+            />
           </a>
         </div>
 
         <template v-if="showAdminActions">
           <USeparator />
-          <h2 class="text-sm font-semibold">
-            ADMIN ACTION
-          </h2>
+          <h2 class="text-sm font-semibold">ADMIN ACTION</h2>
 
           <!-- Form Fields -->
           <base-select
@@ -365,7 +445,7 @@ watch(() => state.status, async (status, previousStatus) => {
             v-model="state.refundAmount"
             label="Refund Amount"
             name="refundAmount"
-            required
+            :required="!receiptUrl"
             type="number"
             placeholder="Enter refund amount"
             :disabled="isTerminalRefund"
@@ -389,22 +469,24 @@ watch(() => state.status, async (status, previousStatus) => {
             placeholder="Enter notes for approval or rejection..."
             :disabled="isTerminalRefund"
           />
-          <div v-if="showRefundNotes" class="flex -mt-2 justify-between items-start gap-1">
+          <div
+            v-if="showRefundNotes"
+            class="flex -mt-2 justify-between items-start gap-1"
+          >
             <UIcon :name="ICONS.INFO" class="text-primary" />
             <p class="text-secondary-300 text-xs">
-              This note will be emailed to the client for both approval and rejection updates.
+              This note will be emailed to the client for both approval and
+              rejection updates.
             </p>
           </div>
         </template>
       </div>
 
       <!-- Footer Actions -->
-      <div class="flex items-center justify-between border-t border-stone-200 px-5 py-4">
-        <base-button
-          variant="outline"
-          size="md"
-          @click="emit('close')"
-        >
+      <div
+        class="flex items-center justify-between border-t border-stone-200 px-5 py-4"
+      >
+        <base-button variant="outline" size="md" @click="emit('close')">
           Cancel
         </base-button>
         <base-button

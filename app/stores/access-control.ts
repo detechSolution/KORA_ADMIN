@@ -30,70 +30,81 @@ export const useAccessControlStore = defineStore("access-control", () => {
     loading.value = true;
     try {
       const query = buildQueryString(params);
-      const response = await http.get<ApiResponse<AccessCard[]>>(`${API_ENDPOINTS.ACCESS_CONTROL.GET_CARDS}?${query}`);
+      const response = await http.get<ApiResponse<AccessCard[]>>(
+        `${API_ENDPOINTS.ACCESS_CONTROL.GET_CARDS}?${query}`,
+      );
       accessCards.value = response;
-    }
-    catch (error: unknown) {
+    } catch (error: unknown) {
       console.error(error, "Fetch Access Cards Error");
       throw error;
-    }
-    finally {
+    } finally {
       loading.value = false;
     }
   };
 
   const fetchAccessCard = async (id: number): Promise<AccessCard> => {
     try {
-      const response = await http.get<AccessCard | { data: AccessCard }>(API_ENDPOINTS.ACCESS_CONTROL.GET_CARD(id));
+      const response = await http.get<AccessCard | { data: AccessCard }>(
+        API_ENDPOINTS.ACCESS_CONTROL.GET_CARD(id),
+      );
       return "data" in response ? response.data : response;
-    }
-    catch (error: unknown) {
+    } catch (error: unknown) {
       console.error(error, "Fetch Access Card Error");
       throw error;
     }
   };
 
-  const updateAccessCard = async (id: number, payload: CreateAccessCardPayload) => {
+  const updateAccessCard = async (
+    id: number,
+    payload: CreateAccessCardPayload,
+  ): Promise<{ controllerNotice?: string | null }> => {
     loading.value = true;
     try {
-      await http.patch(API_ENDPOINTS.ACCESS_CONTROL.UPDATE_ACCESS_CARD(id), payload);
-    }
-    catch (error: unknown) {
+      return await http.patch<{ controllerNotice?: string | null }>(
+        API_ENDPOINTS.ACCESS_CONTROL.UPDATE_ACCESS_CARD(id),
+        payload,
+      );
+    } catch (error: unknown) {
       console.error(error, "Update Access Card Error");
       throw error;
-    }
-    finally {
+    } finally {
       loading.value = false;
     }
   };
 
-  const deleteAccessCard = async (id: number) => {
+  const deleteAccessCard = async (
+    id: number,
+  ): Promise<{ controllerNotice?: string | null }> => {
     loading.value = true;
     try {
-      await http.delete(API_ENDPOINTS.ACCESS_CONTROL.DELETE(id));
-    }
-    catch (error: unknown) {
+      return await http.delete<{ controllerNotice?: string | null }>(
+        API_ENDPOINTS.ACCESS_CONTROL.DELETE(id),
+      );
+    } catch (error: unknown) {
       console.error(error, "Delete Access Card Error");
       throw error;
-    }
-    finally {
+    } finally {
       loading.value = false;
     }
   };
 
-  const setAccessCardPaused = async (id: number, paused: boolean) => {
+  const setAccessCardPaused = async (
+    id: number,
+    paused: boolean,
+  ): Promise<{ controllerNotice?: string | null }> => {
     loading.value = true;
     try {
       const endpoint = paused
         ? API_ENDPOINTS.ACCESS_CONTROL.PAUSE_CARD(id)
         : API_ENDPOINTS.ACCESS_CONTROL.RESUME_CARD(id);
-      await http.patch(endpoint);
-    }
-    catch (error: unknown) {
-      console.error(error, paused ? "Pause Access Card Error" : "Resume Access Card Error");
+      return await http.patch<{ controllerNotice?: string | null }>(endpoint);
+    } catch (error: unknown) {
+      console.error(
+        error,
+        paused ? "Pause Access Card Error" : "Resume Access Card Error",
+      );
       throw error;
-    }
-    finally {
+    } finally {
       loading.value = false;
     }
   };
@@ -102,14 +113,14 @@ export const useAccessControlStore = defineStore("access-control", () => {
     loading.value = true;
     try {
       const query = buildQueryString(params);
-      const response = await http.get<ApiResponse<AccessLog[]>>(`${API_ENDPOINTS.ACCESS_CONTROL.GET_LOGS}?${query}`);
+      const response = await http.get<ApiResponse<AccessLog[]>>(
+        `${API_ENDPOINTS.ACCESS_CONTROL.GET_LOGS}?${query}`,
+      );
       accessLogs.value = response;
-    }
-    catch (error: unknown) {
+    } catch (error: unknown) {
       console.error(error, "Fetch Access Logs Error");
       throw error;
-    }
-    finally {
+    } finally {
       loading.value = false;
     }
   };
@@ -117,25 +128,31 @@ export const useAccessControlStore = defineStore("access-control", () => {
   const fetchUserOptions = async (q?: string) => {
     try {
       const query = buildQueryString(q?.trim() ? { q: q.trim() } : {});
-      const response = await http.get<{ data?: AccessControlUserOption[] } | AccessControlUserOption[]>(`${API_ENDPOINTS.ACCESS_CONTROL.GET_USER}${query ? `?${query}` : ""}`);
-      userOptions.value = Array.isArray(response) ? response : response.data ?? [];
-    }
-    catch (error: unknown) {
+      const response = await http.get<
+        { data?: AccessControlUserOption[] } | AccessControlUserOption[]
+      >(`${API_ENDPOINTS.ACCESS_CONTROL.GET_USER}${query ? `?${query}` : ""}`);
+      userOptions.value = Array.isArray(response)
+        ? response
+        : (response.data ?? []);
+    } catch (error: unknown) {
       console.error(error, "Fetch Access Control User Options Error");
       throw error;
     }
   };
 
-  const createAccessCard = async (payload: CreateAccessCardPayload) => {
+  const createAccessCard = async (
+    payload: CreateAccessCardPayload,
+  ): Promise<{ controllerNotice?: string | null }> => {
     loading.value = true;
     try {
-      await http.post(API_ENDPOINTS.ACCESS_CONTROL.POST, payload);
-    }
-    catch (error: unknown) {
+      return await http.post<{ controllerNotice?: string | null }>(
+        API_ENDPOINTS.ACCESS_CONTROL.POST,
+        payload,
+      );
+    } catch (error: unknown) {
       console.error(error, "Create Access Card Error");
       throw error;
-    }
-    finally {
+    } finally {
       loading.value = false;
     }
   };

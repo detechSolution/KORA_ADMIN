@@ -12,9 +12,16 @@ import { getApiErrorMessage } from "~/utils/error";
 
 const { can } = usePermission();
 
-definePageMeta({ auth: true, layout: "dashboard", permission: ACCESS_CARDS.VIEW });
+definePageMeta({
+  auth: true,
+  layout: "dashboard",
+  permission: ACCESS_CARDS.VIEW,
+});
 
-const validityOptions = [{ label: "Valid", value: "valid" }, { label: "Invalid", value: "invalid" }];
+const validityOptions = [
+  { label: "Valid", value: "valid" },
+  { label: "Invalid", value: "invalid" },
+];
 const doorOptions = [
   { label: "Main Gate", value: "1" },
   { label: "Recovery Space", value: "2" },
@@ -23,7 +30,12 @@ const doorOptions = [
 const columns = [
   { id: "client", accessorKey: "fullName", header: "Client" },
   { id: "cardNumber", accessorKey: "cardNumber", header: "Card Number" },
-  { id: "expiryDate", accessorKey: "expiryDate", header: "Expiry Date", accessorFn: (row: any) => formatDate(row.expiryDate) },
+  {
+    id: "expiryDate",
+    accessorKey: "expiryDate",
+    header: "Expiry Date",
+    accessorFn: (row: any) => formatDate(row.expiryDate),
+  },
   { id: "doorAccess", accessorKey: "doorAccess", header: "Door Access" },
   { id: "validity", accessorKey: "validity", header: "Validity" },
   { id: "accessState", accessorKey: "isEnabled", header: "Card Access" },
@@ -34,32 +46,47 @@ const store = useAccessControlStore();
 const router = useRouter();
 const { success, error: showError } = useNotification();
 const { pagination } = usePagination(10);
-const state = ref({ search: "", expiryDate: null as string | null, validity: null as string | null, doorNumber: null as string | null });
+const state = ref({
+  search: "",
+  expiryDate: null as string | null,
+  validity: null as string | null,
+  doorNumber: null as string | null,
+});
 const pendingDeleteId = ref<number | null>(null);
 const pendingDeleteName = ref("");
 const pendingPauseId = ref<number | null>(null);
 const pendingPauseName = ref("");
 const pendingPauseAction = ref<"pause" | "resume">("pause");
 const cards = computed(() => store.accessCards);
-const hasActiveFilters = computed(() => Boolean(state.value.search || state.value.expiryDate || state.value.validity || state.value.doorNumber));
+const hasActiveFilters = computed(() =>
+  Boolean(
+    state.value.search ||
+    state.value.expiryDate ||
+    state.value.validity ||
+    state.value.doorNumber,
+  ),
+);
 
 function getDoorLabel(door: number | string | undefined): string {
-  if (door === undefined)
-    return "No Door Access";
+  if (door === undefined) return "No Door Access";
 
   const doorNumber = Number.parseInt(String(door).replace(/\D/g, ""), 10);
-  return doorOptions.find(option => Number(option.value) === doorNumber)?.label || String(door);
+  return (
+    doorOptions.find((option) => Number(option.value) === doorNumber)?.label ||
+    String(door)
+  );
 }
 
 function getAdditionalDoorLabels(doors: Array<number | string>): string {
-  return doors.slice(1).map(door => getDoorLabel(door)).join(", ");
+  return doors
+    .slice(1)
+    .map((door) => getDoorLabel(door))
+    .join(", ");
 }
 
 function getCardAccessState(card: (typeof cards.value.data)[number]): string {
-  if (card.manuallyPaused)
-    return "paused";
-  if (card.validity !== "valid")
-    return "invalid";
+  if (card.manuallyPaused) return "paused";
+  if (card.validity !== "valid") return "invalid";
   return card.isEnabled ? "active" : "disabled";
 }
 
@@ -81,7 +108,11 @@ function closeDeleteConfirmation(): void {
   pendingDeleteName.value = "";
 }
 
-function openPauseConfirmation(id: number, name: string, currentlyPaused: boolean): void {
+function openPauseConfirmation(
+  id: number,
+  name: string,
+  currentlyPaused: boolean,
+): void {
   pendingPauseId.value = id;
   pendingPauseName.value = name;
   pendingPauseAction.value = currentlyPaused ? "resume" : "pause";
@@ -93,35 +124,48 @@ function closePauseConfirmation(): void {
 }
 
 async function confirmPauseAction(): Promise<void> {
-  if (pendingPauseId.value === null)
-    return;
+  if (pendingPauseId.value === null) return;
   const shouldPause = pendingPauseAction.value === "pause";
   try {
-    await store.setAccessCardPaused(pendingPauseId.value, shouldPause);
+    const result = await store.setAccessCardPaused(
+      pendingPauseId.value,
+      shouldPause,
+    );
     success({
-      message: shouldPause
-        ? `Card access paused for ${pendingPauseName.value}.`
-        : `Card access resumed for ${pendingPauseName.value}.`,
+      message:
+        result.controllerNotice ||
+        (shouldPause
+          ? `Card access paused for ${pendingPauseName.value}.`
+          : `Card access resumed for ${pendingPauseName.value}.`),
     });
     closePauseConfirmation();
     await fetchCards();
-  }
-  catch (error: unknown) {
+  } catch (error: unknown) {
     showError({
       message: getApiErrorMessage(
         error,
-        shouldPause ? "Unable to pause card access" : "Unable to resume card access",
+        shouldPause
+          ? "Unable to pause card access"
+          : "Unable to resume card access",
       ),
     });
   }
 }
 
 async function removeAccessCard(): Promise<void> {
-  if (pendingDeleteId.value === null)
-    return;
-  await store.deleteAccessCard(pendingDeleteId.value);
-  closeDeleteConfirmation();
-  await fetchCards();
+  if (pendingDeleteId.value === null) return;
+  try {
+    const result = await store.deleteAccessCard(pendingDeleteId.value);
+    success({
+      message: result.controllerNotice || "Access card removal queued.",
+    });
+    closeDeleteConfirmation();
+    await fetchCards();
+  } catch (error: unknown) {
+    showError({
+      message: getApiErrorMessage(error, "Unable to remove access card"),
+    });
+  }
 }
 
 async function fetchCards(): Promise<void> {
@@ -140,7 +184,12 @@ function search(): void {
   fetchCards();
 }
 function clearFilters(): void {
-  state.value = { search: "", expiryDate: null, validity: null, doorNumber: null };
+  state.value = {
+    search: "",
+    expiryDate: null,
+    validity: null,
+    doorNumber: null,
+  };
   search();
 }
 onMounted(fetchCards);
@@ -149,9 +198,7 @@ onMounted(fetchCards);
 <template>
   <div class="flex flex-col gap-6">
     <base-page-header>
-      <template #title>
-        Access Cards
-      </template>
+      <template #title> Access Cards </template>
       <template #description>
         View, search, and manage user access cards
       </template>
@@ -170,10 +217,10 @@ onMounted(fetchCards);
     </base-page-header>
 
     <div class="bg-card rounded-xl p-4 sm:p-6 flex flex-col gap-4">
-      <h2 class="text-base font-semibold text-foreground">
-        Access Card list
-      </h2>
-      <div class="flex flex-col sm:flex-row gap-2 items-start sm:items-end flex-wrap">
+      <h2 class="text-base font-semibold text-foreground">Access Card list</h2>
+      <div
+        class="flex flex-col sm:flex-row gap-2 items-start sm:items-end flex-wrap"
+      >
         <base-input
           v-model="state.search"
           name="search"
@@ -252,16 +299,37 @@ onMounted(fetchCards);
         </template>
         <template #doorAccess-cell="{ row }">
           <div class="flex items-center gap-2 whitespace-nowrap">
-            <span>{{ getDoorLabel(row.original.doorNumbers?.[0] ?? row.original.doorAccess?.[0]) }}</span><span
-              v-if="(row.original.doorNumbers?.length ?? row.original.doorAccess?.length ?? 0) > 1"
+            <span>{{
+              getDoorLabel(
+                row.original.doorNumbers?.[0] ?? row.original.doorAccess?.[0],
+              )
+            }}</span
+            ><span
+              v-if="
+                (row.original.doorNumbers?.length ??
+                  row.original.doorAccess?.length ??
+                  0) > 1
+              "
             >
               <UTooltip
                 :delay-duration="0"
                 arrow
-                :text="getAdditionalDoorLabels(row.original.doorNumbers?.length ? row.original.doorNumbers : row.original.doorAccess)"
+                :text="
+                  getAdditionalDoorLabels(
+                    row.original.doorNumbers?.length
+                      ? row.original.doorNumbers
+                      : row.original.doorAccess,
+                  )
+                "
               >
-                <span class="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-secondary-500">
-                  +{{ (row.original.doorNumbers?.length ?? row.original.doorAccess?.length ?? 0) - 1 }}
+                <span
+                  class="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-secondary-500"
+                >
+                  +{{
+                    (row.original.doorNumbers?.length ??
+                      row.original.doorAccess?.length ??
+                      0) - 1
+                  }}
                 </span>
               </UTooltip>
             </span>
@@ -280,31 +348,44 @@ onMounted(fetchCards);
           <base-dropdown-menu
             :items="[
               ...(can(ACCESS_CARDS.DELETE)
-                ? [{
-                  label: 'Remove Card Access',
-                  class: 'cursor-pointer',
-                  onSelect: () => openDeleteConfirmation(row.original.id, row.original.fullName),
-                }]
+                ? [
+                    {
+                      label: 'Remove Card Access',
+                      class: 'cursor-pointer',
+                      onSelect: () =>
+                        openDeleteConfirmation(
+                          row.original.id,
+                          row.original.fullName,
+                        ),
+                    },
+                  ]
                 : []),
 
               ...(can(ACCESS_CARDS.UPDATE)
-                ? [{
-                  label: row.original.manuallyPaused ? 'Resume Card Access' : 'Pause Card Access',
-                  class: 'cursor-pointer',
-                  onSelect: () => openPauseConfirmation(
-                    row.original.id,
-                    row.original.fullName,
-                    Boolean(row.original.manuallyPaused),
-                  ),
-                }]
+                ? [
+                    {
+                      label: row.original.manuallyPaused
+                        ? 'Resume Card Access'
+                        : 'Pause Card Access',
+                      class: 'cursor-pointer',
+                      onSelect: () =>
+                        openPauseConfirmation(
+                          row.original.id,
+                          row.original.fullName,
+                          Boolean(row.original.manuallyPaused),
+                        ),
+                    },
+                  ]
                 : []),
 
               ...(can(ACCESS_CARDS.UPDATE)
-                ? [{
-                  label: 'Edit Access',
-                  class: 'cursor-pointer',
-                  onSelect: () => editAccessCard(row.original.id),
-                }]
+                ? [
+                    {
+                      label: 'Edit Access',
+                      class: 'cursor-pointer',
+                      onSelect: () => editAccessCard(row.original.id),
+                    },
+                  ]
                 : []),
             ]"
           >
@@ -317,22 +398,33 @@ onMounted(fetchCards);
         :total="cards.meta.total"
         :items-per-page="pagination.pageSize"
         :disabled="store.loading"
-        @update:page="(page) => { pagination.page = page; fetchCards(); }"
+        @update:page="
+          (page) => {
+            pagination.page = page;
+            fetchCards();
+          }
+        "
       />
     </div>
 
     <base-modal
       :open="pendingPauseId !== null"
-      :title="pendingPauseAction === 'pause' ? 'Pause Card Access?' : 'Resume Card Access?'"
+      :title="
+        pendingPauseAction === 'pause'
+          ? 'Pause Card Access?'
+          : 'Resume Card Access?'
+      "
       :modal-width="420"
       dismissible
       @close="closePauseConfirmation"
     >
       <div class="flex flex-col gap-5 p-6">
         <p class="text-sm text-secondary-500">
-          {{ pendingPauseAction === 'pause'
-            ? `This will disable ${pendingPauseName}'s card at the access controller until you resume it.`
-            : `This will re-enable ${pendingPauseName}'s card if its validity dates allow access.` }}
+          {{
+            pendingPauseAction === "pause"
+              ? `This will disable ${pendingPauseName}'s card at the access controller until you resume it.`
+              : `This will re-enable ${pendingPauseName}'s card if its validity dates allow access.`
+          }}
         </p>
         <div class="flex justify-end gap-2">
           <base-button
@@ -349,7 +441,7 @@ onMounted(fetchCards);
             :disabled="store.loading"
             @click="confirmPauseAction"
           >
-            {{ pendingPauseAction === 'pause' ? 'Pause Card' : 'Resume Card' }}
+            {{ pendingPauseAction === "pause" ? "Pause Card" : "Resume Card" }}
           </UButton>
         </div>
       </div>

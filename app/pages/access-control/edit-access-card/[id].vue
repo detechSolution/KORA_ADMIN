@@ -8,7 +8,10 @@ import { ICONS } from "~/config/icons";
 import { useAccessControlStore } from "~/stores/access-control";
 import { preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
-import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
+import {
+  isValidPhoneNumber,
+  PHONE_NUMBER_VALIDATION_MESSAGE,
+} from "~/utils/phone-number";
 
 definePageMeta({ auth: true, layout: "dashboard" });
 
@@ -30,30 +33,56 @@ const state = reactive({
   removeExpiration: false,
 });
 
-const schema = z.object({
-  userType: z.enum(["existing_user", "non_existing_user"]),
-  userId: z.union([z.string(), z.number()]).nullable(),
-  fullName: z.string(),
-  phoneNumber: z.string(),
-  cardNumber: z.string().trim().min(1, "Card number is required"),
-  doorNumbers: z.number().array().min(1, "Please select at least one door"),
-  validFrom: z.string().nullable(),
-  validUntil: z.string().nullable(),
-  removeExpiration: z.boolean(),
-}).superRefine((form, context) => {
-  if (form.userType === "existing_user" && !form.userId)
-    context.addIssue({ code: "custom", path: ["userId"], message: "Please select a member or guest" });
-  if (form.userType === "non_existing_user" && !form.fullName.trim())
-    context.addIssue({ code: "custom", path: ["fullName"], message: "Full name is required" });
-  if (form.userType === "non_existing_user" && form.phoneNumber.trim() && !isValidPhoneNumber(form.phoneNumber))
-    context.addIssue({ code: "custom", path: ["phoneNumber"], message: PHONE_NUMBER_VALIDATION_MESSAGE });
-  if (!form.removeExpiration) {
-    if (!form.validFrom)
-      context.addIssue({ code: "custom", path: ["validFrom"], message: "Valid from date is required" });
-    if (!form.validUntil)
-      context.addIssue({ code: "custom", path: ["validUntil"], message: "Valid until date is required" });
-  }
-});
+const schema = z
+  .object({
+    userType: z.enum(["existing_user", "non_existing_user"]),
+    userId: z.union([z.string(), z.number()]).nullable(),
+    fullName: z.string(),
+    phoneNumber: z.string(),
+    cardNumber: z.string().trim().min(1, "Card number is required"),
+    doorNumbers: z.number().array().min(1, "Please select at least one door"),
+    validFrom: z.string().nullable(),
+    validUntil: z.string().nullable(),
+    removeExpiration: z.boolean(),
+  })
+  .superRefine((form, context) => {
+    if (form.userType === "existing_user" && !form.userId)
+      context.addIssue({
+        code: "custom",
+        path: ["userId"],
+        message: "Please select a member or guest",
+      });
+    if (form.userType === "non_existing_user" && !form.fullName.trim())
+      context.addIssue({
+        code: "custom",
+        path: ["fullName"],
+        message: "Full name is required",
+      });
+    if (
+      form.userType === "non_existing_user" &&
+      form.phoneNumber.trim() &&
+      !isValidPhoneNumber(form.phoneNumber)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["phoneNumber"],
+        message: PHONE_NUMBER_VALIDATION_MESSAGE,
+      });
+    if (!form.removeExpiration) {
+      if (!form.validFrom)
+        context.addIssue({
+          code: "custom",
+          path: ["validFrom"],
+          message: "Valid from date is required",
+        });
+      if (!form.validUntil)
+        context.addIssue({
+          code: "custom",
+          path: ["validUntil"],
+          message: "Valid until date is required",
+        });
+    }
+  });
 
 const doorOptions = [
   { label: "Main Gate", value: 1 },
@@ -93,13 +122,12 @@ async function loadCard(): Promise<void> {
 async function updateAccessCard(): Promise<void> {
   try {
     await formRef.value?.validate();
-  }
-  catch {
+  } catch {
     return;
   }
 
   try {
-    await store.updateAccessCard(Number(route.params.id), {
+    const result = await store.updateAccessCard(Number(route.params.id), {
       userType: state.userType as "existing_user" | "non_existing_user",
       userId: state.userId,
       fullName: state.fullName,
@@ -110,20 +138,24 @@ async function updateAccessCard(): Promise<void> {
       validUntil: state.removeExpiration ? null : state.validUntil,
       removeExpiration: state.removeExpiration,
     });
-    success({ message: "Access card updated successfully" });
+    success({
+      message: result.controllerNotice || "Access card updated successfully",
+    });
     await router.push("/access-control/access-cards");
-  }
-  catch (error: unknown) {
-    showError({ message: getApiErrorMessage(error, "Unable to update access card") });
+  } catch (error: unknown) {
+    showError({
+      message: getApiErrorMessage(error, "Unable to update access card"),
+    });
   }
 }
 
 onMounted(async () => {
   try {
     await Promise.all([loadMembers(), loadCard()]);
-  }
-  catch (error: unknown) {
-    showError({ message: getApiErrorMessage(error, "Unable to load access card") });
+  } catch (error: unknown) {
+    showError({
+      message: getApiErrorMessage(error, "Unable to load access card"),
+    });
   }
 });
 </script>
@@ -131,9 +163,7 @@ onMounted(async () => {
 <template>
   <div class="flex flex-col gap-6">
     <base-page-header>
-      <template #title>
-        Edit Access Card
-      </template>
+      <template #title> Edit Access Card </template>
       <template #description>
         Edit access card details, assign and set validity
       </template>
@@ -197,17 +227,25 @@ onMounted(async () => {
           />
 
           <UFormField name="doorNumbers" class="mt-4">
-            <p class="mb-2 text-sm font-medium">
-              Door Access
-            </p>
+            <p class="mb-2 text-sm font-medium">Door Access</p>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 v-for="door in doorOptions"
                 :key="door.value"
                 type="button"
                 class="h-10 rounded-md border px-3 text-left text-sm transition-colors"
-                :class="state.doorNumbers.includes(door.value) ? 'border-primary bg-primary/10' : 'border-border hover:bg-stone-50'"
-                @click="state.doorNumbers = state.doorNumbers.includes(door.value) ? state.doorNumbers.filter(number => number !== door.value) : [...state.doorNumbers, door.value]"
+                :class="
+                  state.doorNumbers.includes(door.value)
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border hover:bg-stone-50'
+                "
+                @click="
+                  state.doorNumbers = state.doorNumbers.includes(door.value)
+                    ? state.doorNumbers.filter(
+                        (number) => number !== door.value,
+                      )
+                    : [...state.doorNumbers, door.value]
+                "
               >
                 {{ door.label }}
               </button>
@@ -219,17 +257,19 @@ onMounted(async () => {
             class="mt-4 flex items-center justify-between rounded-md bg-stone-50 px-3 py-2"
           >
             <div>
-              <p class="text-sm font-medium">
-                Remove Expiration
-              </p>
+              <p class="text-sm font-medium">Remove Expiration</p>
               <p class="text-xs text-secondary-500">
-                Turn this option on to make the card valid forever without an expiration date.
+                Turn this option on to make the card valid forever without an
+                expiration date.
               </p>
             </div>
             <USwitch v-model="state.removeExpiration" color="success" />
           </div>
 
-          <div v-if="!state.removeExpiration" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div
+            v-if="!state.removeExpiration"
+            class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3"
+          >
             <base-date-picker
               v-model="state.validFrom"
               name="validFrom"
