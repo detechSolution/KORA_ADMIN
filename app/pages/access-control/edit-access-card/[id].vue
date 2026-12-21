@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Form } from "@nuxt/ui";
+
 import { onMounted, reactive, ref, toRef } from "vue";
 import z from "zod";
 
@@ -19,7 +21,7 @@ const route = useRoute();
 const router = useRouter();
 const store = useAccessControlStore();
 const { success, error: showError } = useNotification();
-const formRef = ref<InstanceType<typeof UForm> | null>(null);
+const formRef = ref<Form<unknown> | null>(null);
 
 const state = reactive({
   userType: "existing_user" as "existing_user" | "non_existing_user",
@@ -110,8 +112,8 @@ async function loadCard(): Promise<void> {
     value: card.userId || 0,
     description: card.email,
   });
-  state.fullName = card.fullName;
-  state.phoneNumber = card.phoneNumber;
+  state.fullName = card.fullName ?? "";
+  state.phoneNumber = card.phoneNumber ?? "";
   state.cardNumber = card.cardNumber;
   state.doorNumbers = [...card.doorNumbers];
   state.validFrom = dateValue(card.validFrom);
@@ -121,8 +123,21 @@ async function loadCard(): Promise<void> {
 
 async function updateAccessCard(): Promise<void> {
   try {
-    await formRef.value?.validate();
+    const isValid = await formRef.value?.validate();
+    if (isValid === false) {
+      showError({
+        message:
+          formRef.value?.errors[0]?.message ??
+          "Please correct the highlighted fields before saving.",
+      });
+      return;
+    }
   } catch {
+    showError({
+      message:
+        formRef.value?.errors[0]?.message ??
+        "Please correct the highlighted fields before saving.",
+    });
     return;
   }
 
