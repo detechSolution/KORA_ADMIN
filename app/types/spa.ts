@@ -26,11 +26,15 @@ export type Spa = {
   updatedById: number;
 
   subTypes: SpaSubType[];
+  categories?: SpaCategory[];
 };
 
 export type SpaCategory = {
   id: number;
   name: string;
+  services?: SpaSubType[];
+  subTypes?: SpaSubType[];
+  servicesCount?: number;
 };
 
 export type SpaCategoryOption = {

@@ -33,7 +33,10 @@ const isDeleteCategoryModalOpen = ref(false);
 const isEditCategoryModalOpen = ref(false);
 const selectedServiceId = ref<number | null>(null);
 const selectedCategoryId = ref<number | null>(null);
-const spadata = computed(() => spaStore.spaData);
+const spadata = computed(() => spaStore.spaCategories.map(category => ({
+  ...category,
+  services: spaStore.spaData.find(item => item.id === category.id)?.services ?? [],
+})));
 const selectedCategory = computed(() => spadata.value.find(category => category.id === selectedCategoryId.value) ?? null);
 const selectedService = ref<SpaSubType | null>(null);
 const router = useRouter();
@@ -51,7 +54,10 @@ const dayLabels: Record<Day, string> = {
 async function fetchSpaData(): Promise<void> {
   try {
     loading.value = true;
-    await spaStore.getSpaData(state.value.referenceNumber);
+    await Promise.all([
+      spaStore.getSpaData(state.value.referenceNumber),
+      spaStore.getSpaCategories(),
+    ]);
   }
   catch (error: unknown) {
     showError({ message: getApiErrorMessage(error, "Failed to load spa services") });
@@ -385,6 +391,23 @@ function clearFilters(): void {
             @edit="openEditDrawer"
             @delete="openDeleteModal(service)"
           />
+          <div
+            v-if="spaType.services.length === 0"
+            class="flex min-h-36 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-stone-300 bg-white p-5 text-center"
+          >
+            <p class="text-sm text-secondary-400">
+              No services yet
+            </p>
+            <base-button
+              v-if="can(PERMISSIONS_SPA.CREATE)"
+              variant="outline"
+              size="sm"
+              :leading-icon="ICONS.PLUS"
+              @click="router.push({ path: '/offerings/create-spa', query: { categoryId: spaType.id } })"
+            >
+              Add service
+            </base-button>
+          </div>
         </div>
       </div>
     </div>

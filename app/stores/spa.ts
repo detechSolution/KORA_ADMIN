@@ -24,7 +24,7 @@ export const useSpaStore = defineStore("spa", () => {
   const loading = ref(false);
   const uploadProgress = ref<number | null>(null);
   const spaInfo = ref<Spa | null>(null);
-  const spaData = ref<SpaSubType[]>([]);
+  const spaData = ref<SpaCategory[]>([]);
   const spaCategories = ref<SpaCategory[]>([]);
 
   const getSpaData = async (query?: string) => {

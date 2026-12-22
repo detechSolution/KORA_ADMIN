@@ -288,6 +288,12 @@ onMounted(async () => {
     loadSpaCategories(),
     loadSpaSubTypeForEdit(),
   ]);
+  if (!isEditMode.value) {
+    const categoryId = Number(route.query.categoryId);
+    if (Number.isInteger(categoryId) && categoryId > 0 && categoryOptions.value.some(category => category.value === categoryId)) {
+      form.categoryId = categoryId;
+    }
+  }
 });
 </script>
 
