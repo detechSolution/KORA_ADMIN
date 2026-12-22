@@ -88,7 +88,7 @@ function handleDelete(): void {
               </p>
             </div>
             <p class="text-secondary-main text-sm font-medium">
-              RS {{ item.price }}
+              Rs. {{ item.price }}
             </p>
           </div>
         </div>
