@@ -33,10 +33,14 @@ const isDeleteCategoryModalOpen = ref(false);
 const isEditCategoryModalOpen = ref(false);
 const selectedServiceId = ref<number | null>(null);
 const selectedCategoryId = ref<number | null>(null);
-const spadata = computed(() => spaStore.spaCategories.map(category => ({
+const appliedSearchQuery = ref("");
+const categoriesWithServices = computed(() => spaStore.spaCategories.map(category => ({
   ...category,
   services: spaStore.spaData.find(item => item.id === category.id)?.services ?? [],
 })));
+const spadata = computed(() => appliedSearchQuery.value
+  ? categoriesWithServices.value.filter(category => category.services.length > 0)
+  : categoriesWithServices.value);
 const selectedCategory = computed(() => spadata.value.find(category => category.id === selectedCategoryId.value) ?? null);
 const selectedService = ref<SpaSubType | null>(null);
 const router = useRouter();
@@ -54,10 +58,12 @@ const dayLabels: Record<Day, string> = {
 async function fetchSpaData(): Promise<void> {
   try {
     loading.value = true;
+    const query = state.value.referenceNumber.trim();
     await Promise.all([
-      spaStore.getSpaData(state.value.referenceNumber),
+      spaStore.getSpaData(query),
       spaStore.getSpaCategories(),
     ]);
+    appliedSearchQuery.value = query;
   }
   catch (error: unknown) {
     showError({ message: getApiErrorMessage(error, "Failed to load spa services") });
