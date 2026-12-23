@@ -131,7 +131,7 @@ async function handleCreatePlan() {
     const payload: CreateMembershipPlanPayload = {
       name: state.name,
       description: state.description,
-      isPurchasable: state.isActive,
+      isPurchasable: state.isPurchasable,
       isFreezable: state.freezeDays > 0,
       maxVisitors: state.maxVisitors,
       freezeDays: state.freezeDays,
