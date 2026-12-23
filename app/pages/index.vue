@@ -12,7 +12,7 @@ import { useAnalyticsStore } from "~/stores/analytics";
 import { useBookingStore } from "~/stores/booking";
 import { useSessionsStore } from "~/stores/sessions";
 import { bookingCreatedDateLabel, bookingTypeLabels } from "~/utils/booking-lines";
-import { getNepalDateString } from "~/utils/common";
+import { formatNumber, getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 definePageMeta({
@@ -212,7 +212,7 @@ const kpiData = computed(() => [
   {
     title: "Today's Net Revenue",
     icon: ICONS.CHART_LINE,
-    value: `Rs ${analyticsData.value.todayRevenue}`,
+    value: formatNumber(analyticsData.value.todayRevenue ?? 0, "en-US", 0, 2),
     link: { path: "/financial/payments", query: { date: todayDate } },
   },
 ]);
@@ -545,7 +545,7 @@ const kpiData = computed(() => [
               Period total
             </p>
             <p class=" font-semibold text-secondary">
-              Rs. {{ revenueTrend.totalRevenue }}
+              {{ formatNumber(revenueTrend.totalRevenue ?? 0, "en-US", 0, 2) }}
             </p>
           </div>
           <div class="text-right">
@@ -553,7 +553,7 @@ const kpiData = computed(() => [
               Peak Day
             </p>
             <p class=" font-semibold text-secondary">
-              {{ revenueTrend.peakDay?.label }} : Rs. {{ revenueTrend.peakDay?.amount }}
+              {{ revenueTrend.peakDay?.label }} : {{ formatNumber(revenueTrend.peakDay?.amount ?? 0, "en-US", 0, 2) }}
             </p>
           </div>
         </div>
