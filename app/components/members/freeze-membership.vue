@@ -10,7 +10,7 @@ import { getHttp } from "~/composables/use-api";
 import { useNotification } from "~/composables/use-notification";
 import { API_ENDPOINTS } from "~/config/constants";
 import { useMembershipStore } from "~/stores/membership";
-import { buildQueryString } from "~/utils/common";
+import { buildQueryString, getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 type Props = {
@@ -35,8 +35,7 @@ const bookingCheckError = ref(false);
 const formRef = ref<InstanceType<typeof UForm> | null>(null);
 let bookingCheckSequence = 0;
 
-const today = new Date();
-const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+const todayDate = getNepalDateString();
 
 function requiredDate(message: string) {
   return z.preprocess(value => value ?? "", z.string().min(1, message));

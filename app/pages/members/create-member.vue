@@ -7,7 +7,7 @@ import type { MembershipPlan } from "~/types/membership";
 import { ICONS } from "~/config/icons";
 import { useBookingStore } from "~/stores/booking";
 import { useMembershipStore } from "~/stores/membership";
-import { preventInvalidNumberInput } from "~/utils/common";
+import { getNepalDateString, preventInvalidNumberInput } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
@@ -28,7 +28,7 @@ const paymentMethods = [
 ];
 
 const currentStep = ref(0);
-const todayDate = new Date().toLocaleDateString("en-CA");
+const todayDate = getNepalDateString();
 const bookingStore = useBookingStore();
 const membershipStore = useMembershipStore();
 const { error: showError, success } = useNotification();

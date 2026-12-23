@@ -4,12 +4,13 @@ import { computed, ref, watch } from "vue";
 
 import { useBookingStore } from "~/stores/booking";
 import { availableBookingTickets } from "~/utils/booking-lines";
+import { getNepalDateString } from "~/utils/common";
 
 import { ICONS } from "../../../config/icons";
 
 const form = defineModel<any>({ required: true });
 const bookingStore = useBookingStore();
-const todayDate = new Date().toLocaleDateString("en-CA");
+const todayDate = getNepalDateString();
 
 const serviceTypes = [
   { label: "Session", value: "session" },
@@ -153,7 +154,7 @@ function weekdayFromDate(dateStr: string | undefined): string | null {
 function nextAvailableDate(availableDays: string[]): string | null {
   if (!availableDays || !availableDays.length)
     return null;
-  const today = new Date();
+  const today = new Date(`${getNepalDateString()}T00:00:00`);
   for (let i = 0; i < 30; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);

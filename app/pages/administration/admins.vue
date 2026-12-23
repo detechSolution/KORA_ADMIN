@@ -6,7 +6,7 @@ import type { Admin } from "~/types/admin";
 import { ICONS } from "~/config/icons";
 import { PERMISSIONS_ADMINISTRATION, PERMISSIONS_MEMBERSHIP_PLANS } from "~/config/permissions";
 import { useAdminStore } from "~/stores/admin";
-import { formatDate, formatShortDate } from "~/utils/common";
+import { formatDate, formatShortDate, getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 definePageMeta({
@@ -60,7 +60,7 @@ function openMembershipDrawer(admin: Admin): void {
 
 function hasCurrentOrUpcomingMembership(admin: Admin): boolean {
   const endDate = admin.member?.subscriptionEndDate;
-  const today = new Date().toLocaleDateString("en-CA");
+  const today = getNepalDateString();
   return Boolean(admin.member?.membershipPlanId && endDate && endDate >= today);
 }
 

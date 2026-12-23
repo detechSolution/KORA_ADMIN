@@ -8,7 +8,7 @@ import { SESSION_TYPE } from "~/config/constants";
 import { ICONS } from "~/config/icons";
 import { useBookingStore } from "~/stores/booking";
 import { availableBookingTickets } from "~/utils/booking-lines";
-import { formatShortDate } from "~/utils/common";
+import { formatShortDate, getNepalDateString } from "~/utils/common";
 
 const props = withDefaults(defineProps<{
   namePrefix?: string;
@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{
 
 const form = defineModel<ServiceState>({ required: true });
 const bookingStore = useBookingStore();
-const todayDate = new Date().toLocaleDateString("en-CA");
+const todayDate = getNepalDateString();
 
 const serviceTypes = [
   { label: "Session", value: "session" },
@@ -137,7 +137,7 @@ function weekdayFromDate(dateStr: string | undefined): string | null {
 function nextAvailableDate(availableDays: string[]): string | null {
   if (!availableDays?.length)
     return null;
-  const today = new Date();
+  const today = new Date(`${getNepalDateString()}T00:00:00`);
   for (let i = 0; i < 30; i++) {
     const d = new Date(today);
     d.setDate(today.getDate() + i);

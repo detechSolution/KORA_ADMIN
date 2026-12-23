@@ -10,6 +10,7 @@ import { ICONS } from "~/config/icons";
 import { useBookingStore } from "~/stores/booking";
 import { useAdminStore } from "~/stores/admin";
 import { useMembershipStore } from "~/stores/membership";
+import { getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 type Props = {
@@ -38,7 +39,7 @@ const bookingStore = useBookingStore();
 const adminStore = useAdminStore();
 const membershipStore = useMembershipStore();
 const { success, error: showError } = useNotification();
-const todayDate = new Date().toLocaleDateString("en-CA");
+const todayDate = getNepalDateString();
 
 const currentStep = ref(0);
 const loading = ref(false);
