@@ -7,7 +7,7 @@ import { ICONS } from "~/config/icons";
 import { PERMISSIONS_SESSIONS } from "~/config/permissions";
 import { useInstructorsStore } from "~/stores/instructors";
 import { useSessionsStore } from "~/stores/sessions";
-import { formatTimeValue, parseTimeValue } from "~/utils/common";
+import { formatTimeValue, getNepalDateString, parseTimeValue } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 import { sessionBannerImageSchema, sessionBannerVideoSchema } from "~/utils/session-media";
 
@@ -26,6 +26,7 @@ type Props = {
 
 const currentStep = ref(0);
 const loading = ref(false);
+const todayDate = getNepalDateString();
 // const sessionTypeOptions = [
 //   { label: "Class", value: "class" },
 //   { label: "Event", value: "event" },
@@ -414,6 +415,7 @@ onMounted(() => {
               name="date"
               label="Session Dates"
               :no-of-months="1"
+              :min-date="todayDate"
             />
             <UFormField
               name="startTime"

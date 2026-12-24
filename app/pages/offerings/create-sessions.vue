@@ -8,6 +8,7 @@ import { useNotification } from "~/composables/use-notification";
 import { ICONS } from "~/config/icons";
 import { useInstructorsStore } from "~/stores/instructors";
 import { useSessionsStore } from "~/stores/sessions";
+import { getNepalDateString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 import { sessionBannerImageSchema, sessionBannerVideoSchema } from "~/utils/session-media";
 
@@ -25,6 +26,7 @@ const router = useRouter();
 const currentStep = ref(0);
 const loading = ref(false);
 const apiError = ref<string | null>(null);
+const todayDate = getNepalDateString();
 const sessionTypeOptions = [
   { label: "Class", value: "class" },
   { label: "Event", value: "event" },
@@ -532,6 +534,7 @@ onMounted(async () => {
                       label="Session Dates*"
                       multiple
                       :no-of-months="1"
+                      :min-date="todayDate"
                     />
                     <UFormField
                       name="startTime"
