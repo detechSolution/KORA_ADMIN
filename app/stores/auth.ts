@@ -8,6 +8,7 @@ import { API_ENDPOINTS } from "~/config/constants";
 // Cache duration: 5 minutes
 const AUTH_CHECK_INTERVAL = 5 * 60 * 1000;
 const USER_DATA_KEY = "user_data";
+export const AUTH_LOGOUT_STORAGE_KEY = "admin:auth-logout";
 
 export const useAuthStore = defineStore("auth", () => {
   const http = getHttp();
@@ -117,6 +118,14 @@ export const useAuthStore = defineStore("auth", () => {
     }
     catch (error: unknown) {
       console.error(error, "Logout Error");
+    }
+    if (revokeServerSession) {
+      try {
+        localStorage.setItem(AUTH_LOGOUT_STORAGE_KEY, String(Date.now()));
+      }
+      catch {
+        // Continue local logout when storage is unavailable.
+      }
     }
     await logoutRequest;
   };

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
-import { useAuthStore } from "~/stores/auth";
+import { AUTH_LOGOUT_STORAGE_KEY, useAuthStore } from "~/stores/auth";
 
 useSeoMeta({
   title: "Kora | Administration",
@@ -20,8 +20,11 @@ const unAuthorizedError = computed(() => authStore.unAuthorizedError);
 const idleWarningOpen = ref(false);
 const IDLE_TIMEOUT_MS = 60 * 60 * 1000;
 const IDLE_WARNING_MS = IDLE_TIMEOUT_MS - 2 * 60 * 1000;
+const ACTIVITY_STORAGE_KEY = "admin:last-activity-at";
+const ACTIVITY_STORAGE_WRITE_INTERVAL_MS = 5 * 1000;
 let idleWarningTimer: ReturnType<typeof setTimeout> | undefined;
 let idleLogoutTimer: ReturnType<typeof setTimeout> | undefined;
+let lastLocalActivityAt = 0;
 const activityEvents: Array<keyof WindowEventMap> = [
   "pointerdown",
   "pointermove",
@@ -39,34 +42,99 @@ function clearIdleTimers() {
   idleLogoutTimer = undefined;
 }
 
+function readSharedActivityAt(): number | null {
+  try {
+    const storedActivityAt = Number(localStorage.getItem(ACTIVITY_STORAGE_KEY));
+    return Number.isFinite(storedActivityAt) && storedActivityAt > 0
+      ? storedActivityAt
+      : null;
+  }
+  catch {
+    return null;
+  }
+}
+
+function getLastActivityAt(): number {
+  return Math.max(lastLocalActivityAt, readSharedActivityAt() ?? 0);
+}
+
+function persistActivity(at: number, force = false) {
+  const sharedActivityAt = readSharedActivityAt() ?? 0;
+  if (!force && at - sharedActivityAt < ACTIVITY_STORAGE_WRITE_INTERVAL_MS)
+    return;
+  try {
+    localStorage.setItem(ACTIVITY_STORAGE_KEY, String(at));
+  }
+  catch {
+    // Keep the current tab's timer working when storage is unavailable.
+  }
+}
+
+function logOutAfterIdle() {
+  if (!authStore.isAuthenticated)
+    return;
+  idleWarningOpen.value = false;
+  void authStore.logout().finally(() => {
+    showError({ message: "You were signed out after 60 minutes without activity." });
+    void router.push({ name: "login" });
+  });
+}
+
 function scheduleIdleTimeout() {
   clearIdleTimers();
   if (!authStore.isAuthenticated)
     return;
 
+  const now = Date.now();
+  const sharedActivityAt = readSharedActivityAt();
+  if (sharedActivityAt === null) {
+    lastLocalActivityAt = now;
+    persistActivity(now, true);
+  }
+  else {
+    lastLocalActivityAt = Math.max(lastLocalActivityAt, sharedActivityAt);
+  }
+
+  const idleForMs = Math.max(0, now - getLastActivityAt());
   idleWarningTimer = setTimeout(() => {
+    if (!authStore.isAuthenticated)
+      return;
+    const currentIdleForMs = Date.now() - getLastActivityAt();
+    if (currentIdleForMs < IDLE_WARNING_MS) {
+      scheduleIdleTimeout();
+      return;
+    }
     idleWarningOpen.value = true;
-  }, IDLE_WARNING_MS);
+  }, Math.max(0, IDLE_WARNING_MS - idleForMs));
   idleLogoutTimer = setTimeout(() => {
-    idleWarningOpen.value = false;
-    void authStore.logout().finally(() => {
-      showError({ message: "You were signed out after 60 minutes without activity." });
-      void router.push({ name: "login" });
-    });
-  }, IDLE_TIMEOUT_MS);
+    if (!authStore.isAuthenticated)
+      return;
+    if (Date.now() - getLastActivityAt() < IDLE_TIMEOUT_MS) {
+      scheduleIdleTimeout();
+      return;
+    }
+    logOutAfterIdle();
+  }, Math.max(0, IDLE_TIMEOUT_MS - idleForMs));
 }
 
-function recordActivity() {
+function recordActivity(forcePersist = false) {
   if (!authStore.isAuthenticated)
     return;
+  const now = Date.now();
+  lastLocalActivityAt = now;
+  persistActivity(now, forcePersist);
   idleWarningOpen.value = false;
   scheduleIdleTimeout();
+}
+
+function handleActivity() {
+  recordActivity();
 }
 
 async function staySignedIn() {
   try {
     await authStore.checkAuth(true);
-    recordActivity();
+    recordActivity(true);
   }
   catch {
     // Auth check handles expired/revoked sessions and the existing route guard.
@@ -81,16 +149,45 @@ watch(unAuthorizedError, (unAuthorizedError) => {
   }
 });
 
-watch(() => authStore.isAuthenticated, scheduleIdleTimeout);
+watch(() => authStore.isAuthenticated, (isAuthenticated, wasAuthenticated) => {
+  if (isAuthenticated && !wasAuthenticated) {
+    lastLocalActivityAt = Date.now();
+    persistActivity(lastLocalActivityAt, true);
+    idleWarningOpen.value = false;
+  }
+  scheduleIdleTimeout();
+});
+
+function handleStorageChange(event: StorageEvent) {
+  if (event.key === AUTH_LOGOUT_STORAGE_KEY && event.newValue) {
+    clearIdleTimers();
+    idleWarningOpen.value = false;
+    void authStore.logout(false);
+    void router.push({ name: "login" });
+    return;
+  }
+
+  if (event.key !== ACTIVITY_STORAGE_KEY || !event.newValue)
+    return;
+  const activityAt = Number(event.newValue);
+  if (!Number.isFinite(activityAt) || activityAt <= 0)
+    return;
+
+  lastLocalActivityAt = Math.max(lastLocalActivityAt, activityAt);
+  idleWarningOpen.value = false;
+  scheduleIdleTimeout();
+}
 
 onMounted(() => {
-  activityEvents.forEach(event => window.addEventListener(event, recordActivity, { passive: true }));
+  activityEvents.forEach(event => window.addEventListener(event, handleActivity, { passive: true }));
+  window.addEventListener("storage", handleStorageChange);
   scheduleIdleTimeout();
 });
 
 onBeforeUnmount(() => {
   clearIdleTimers();
-  activityEvents.forEach(event => window.removeEventListener(event, recordActivity));
+  activityEvents.forEach(event => window.removeEventListener(event, handleActivity));
+  window.removeEventListener("storage", handleStorageChange);
 });
 </script>
 
