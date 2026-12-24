@@ -11,6 +11,7 @@ import { ICONS } from "~/config/icons";
 import { useBookingStore } from "~/stores/booking";
 import { useMembershipStore } from "~/stores/membership";
 import { isBookingDateWithinPlan } from "~/utils/booking-benefits";
+import { formatNumber } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 const form = defineModel<any>({ required: true });
@@ -168,6 +169,10 @@ const selectedMember = computed(() =>
   ),
 );
 
+function roundMoney(amount: number): number {
+  return Math.round((amount + Number.EPSILON) * 100) / 100;
+}
+
 /** Discount percent for the selected member on a service type. */
 function getMemberBenefitPercent(
   serviceType: string,
@@ -183,12 +188,11 @@ function getMemberBenefitPercent(
     return 0;
   }
 
-  return getBenefitPercent(
-    selectedMember.value?.passId
-      ? selectedMember.value?.passBenefits
-      : selectedMember.value?.membershipBenefits,
-    serviceType,
-  );
+  const benefits =
+    selectedMember.value?.type === "membership_plan_user"
+      ? selectedMember.value?.membershipBenefits
+      : selectedMember.value?.passBenefits;
+  return getBenefitPercent(benefits, serviceType);
 }
 
 const memberName = computed(
@@ -241,7 +245,7 @@ function buildRow(
     time: formatTime(svc.time),
     price,
     benefitPercent,
-    benefitAmount: Math.round((price * benefitPercent) / 100),
+    benefitAmount: roundMoney((price * benefitPercent) / 100),
   };
 }
 
@@ -272,11 +276,13 @@ const promoDiscount = computed(() => {
   const base = Math.max(0, subTotal.value - benefitDiscount.value);
   if (appliedPromo.value.type === "fixed")
     return Math.min(appliedPromo.value.amount, base);
-  return Math.round((base * appliedPromo.value.amount) / 100);
+  return roundMoney((base * appliedPromo.value.amount) / 100);
 });
 
 const totalAmount = computed(() =>
-  Math.max(0, subTotal.value - benefitDiscount.value - promoDiscount.value),
+  roundMoney(
+    Math.max(0, subTotal.value - benefitDiscount.value - promoDiscount.value),
+  ),
 );
 
 async function applyPromoCode(): Promise<void> {
@@ -386,13 +392,13 @@ defineExpose({
 
             <template #price-cell="{ row }">
               <div class="font-medium text-stone-900">
-                Rs. {{ rowData(row).price }}
+                {{ formatNumber(rowData(row).price) }}
               </div>
               <div
                 v-if="rowData(row).benefitAmount > 0"
                 class="text-xs text-emerald-600"
               >
-                - Rs. {{ rowData(row).benefitAmount }}
+                - {{ formatNumber(rowData(row).benefitAmount) }}
               </div>
             </template>
           </base-table>
@@ -405,27 +411,27 @@ defineExpose({
           <div class="flex justify-between text-sm font-medium text-stone-900">
             <span>Sub-Total ({{ rows.length }}
               {{ rows.length === 1 ? "Service" : "Services" }})</span>
-            <span>Rs. {{ subTotal }}</span>
+            <span>{{ formatNumber(subTotal) }}</span>
           </div>
           <div
             v-if="benefitDiscount > 0"
             class="flex justify-between text-sm text-stone-500"
           >
             <span>Benefit Discount</span>
-            <span class="text-emerald-600">- Rs. {{ benefitDiscount }}</span>
+            <span class="text-emerald-600">- {{ formatNumber(benefitDiscount) }}</span>
           </div>
           <div
             v-if="promoDiscount > 0"
             class="flex justify-between text-sm text-stone-500"
           >
             <span>Promo Discount</span>
-            <span class="text-emerald-600">- Rs. {{ promoDiscount }}</span>
+            <span class="text-emerald-600">- {{ formatNumber(promoDiscount) }}</span>
           </div>
           <div
             class="border-t border-stone-200 pt-3 mt-1 flex justify-between font-bold text-stone-900"
           >
             <span>Total Amount</span>
-            <span>Rs.{{ totalAmount }}</span>
+            <span>{{ formatNumber(totalAmount) }}</span>
           </div>
         </div>
       </div>

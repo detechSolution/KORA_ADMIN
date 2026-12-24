@@ -343,11 +343,13 @@ function getPassStatusLabel(client: Pick<MemberBookingOption, "passStatusLabel" 
 }
 
 function clientTypeLabel(type: string, passStatusLabel?: string | null): string {
+  if (type === "membership_plan_user")
+    return "Member";
   if (passStatusLabel)
     return "Walk-in";
   const names: Record<string, string> = {
     membership_plan_user: "Member",
-    pass_user: "Pass holder",
+    pass_user: "Pass Holder",
     invited_guest: "Invited guest",
     member: "Member",
     guest: "Guest",

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 
 import { useBookingStore } from "~/stores/booking";
+import { formatNumber } from "~/utils/common";
 
 import { ICONS } from "../../../config/icons";
 
@@ -11,6 +12,10 @@ const { error: showError, success } = useNotification();
 const promoLoading = ref(false);
 const appliedPromo = ref<any>(null);
 const promoValidation = ref<"success" | "error" | "" | null>(null);
+
+function roundMoney(amount: number): number {
+  return Math.round((amount + Number.EPSILON) * 100) / 100;
+}
 
 const paymentMethods = [
   { value: "cash", label: "Cash", description: "Paid at counter", icon: ICONS.MONEY },
@@ -76,7 +81,7 @@ function getPromoDiscount(): number {
     return Math.min(amount, servicePrice);
 
   if (type === "percent")
-    return Math.round(servicePrice * (amount / 100));
+    return roundMoney(servicePrice * (amount / 100));
 
   return 0;
 }
@@ -84,7 +89,7 @@ function getPromoDiscount(): number {
 const totalPrice = computed(() => {
   const servicePrice = getServicePrice(form.value.serviceId);
   const discount = getPromoDiscount();
-  return Math.max(0, servicePrice - discount);
+  return roundMoney(Math.max(0, servicePrice - discount));
 });
 
 async function applyPromoCode(): Promise<void> {
@@ -151,15 +156,15 @@ defineExpose({
           <div class="flex flex-col gap-3">
             <div class="flex justify-between text-sm text-stone-600">
               <span>{{ getServiceName(form.serviceId) }}</span>
-              <span class="font-medium text-stone-900">Rs. {{ getServicePrice(form.serviceId) }}</span>
+              <span class="font-medium text-stone-900">{{ formatNumber(getServicePrice(form.serviceId)) }}</span>
             </div>
             <div class="flex justify-between text-sm text-stone-600">
               <span>Promo Discount</span>
-              <span class="font-medium text-stone-900">{{ appliedPromo?.isValid ? `-Rs. ${getPromoDiscount()}` : "0" }}</span>
+              <span class="font-medium text-stone-900">{{ appliedPromo?.isValid ? `- ${formatNumber(getPromoDiscount())}` : formatNumber(0) }}</span>
             </div>
             <div class="border-t border-stone-200 pt-3 flex justify-between font-bold text-stone-900">
               <span>Total</span>
-              <span>Rs. {{ totalPrice }}</span>
+              <span>{{ formatNumber(totalPrice) }}</span>
             </div>
           </div>
         </div>

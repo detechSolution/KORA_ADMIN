@@ -8,6 +8,7 @@ import { runInNewContext } from "node:vm";
 import { computed, ref, watch } from "vue";
 
 import { isBookingDateWithinPlan } from "../app/utils/booking-benefits.ts";
+import { formatNumber } from "../app/utils/common.ts";
 
 function loadPricing(component, serviceType = "spa", options = {}) {
   const item = { id: 1, name: "Spa", amount: 450, duration: [{ id: 2, amount: 450 }], sessionType: "event" };
@@ -37,6 +38,7 @@ function loadPricing(component, serviceType = "spa", options = {}) {
     useMembershipStore: () => ({
       membershipOptions: [{
         memberId: 3,
+        type: "membership_plan_user",
         membershipBenefits: { spa: 18 },
         startDate: "2026-09-18",
         endDate: "2026-10-17",
@@ -55,8 +57,14 @@ for (const plan of ["membership", "pass", "invitation pass"]) {
   test(`${plan} pricing uses each session's configured discount`, () => {
     const benefits = { class: 45, event: 10, workshop: 25 };
     const member = plan === "membership"
-      ? { membershipBenefits: benefits }
-      : { passId: 7, passBenefits: benefits, membershipBenefits: { class: 90, event: 90, workshop: 90 }, isInvitation: plan === "invitation pass" };
+      ? { type: "membership_plan_user", membershipBenefits: benefits }
+      : {
+          type: plan === "pass" ? "pass_user" : "invited_guest",
+          passId: 7,
+          passBenefits: benefits,
+          membershipBenefits: { class: 90, event: 90, workshop: 90 },
+          isInvitation: plan === "invitation pass",
+        };
     const { form, pricing, item } = loadPricing("bookings/existing-member-overview.vue", "session", { member });
     form.value.resolvedItemType = "session";
     form.value.resolvedPrice = 240;
@@ -65,8 +73,9 @@ for (const plan of ["membership", "pass", "invitation pass"]) {
       item.sessionType = sessionType;
       // Match selecting a different offering so the computed rows recalculate.
       form.value.serviceId += 1;
-      assert.equal(pricing.benefitDiscount.value, Math.round(240 * percent / 100));
-      assert.equal(pricing.totalAmount.value, 240 - Math.round(240 * percent / 100));
+      const discount = Math.round((240 * percent / 100) * 100) / 100;
+      assert.equal(pricing.benefitDiscount.value, discount);
+      assert.equal(pricing.totalAmount.value, 240 - discount);
     }
 
     item.sessionType = "event";
@@ -108,8 +117,41 @@ test("shared spa outside the plan dates has full two-person pricing", () => {
 test("member promo discounts use the shared price after membership benefits", () => {
   const { pricing } = loadPricing("bookings/existing-member-overview.vue");
   pricing.appliedPromo.value = { isValid: true, type: "percent", amount: 10 };
-  assert.equal(pricing.promoDiscount.value, 74);
-  assert.equal(pricing.totalAmount.value, 664);
+  assert.equal(pricing.promoDiscount.value, 73.8);
+  assert.equal(pricing.totalAmount.value, 664.2);
+});
+
+test("active memberships use membership benefits even when a stale pass ID is present", () => {
+  const { form, pricing } = loadPricing("bookings/existing-member-overview.vue", "spa", {
+    member: {
+      type: "membership_plan_user",
+      passId: 7,
+      passBenefits: { spa: 0 },
+      membershipBenefits: { spa: 87 },
+    },
+  });
+  form.value.roomType = "private";
+  form.value.resolvedPrice = 10;
+
+  assert.equal(pricing.benefitDiscount.value, 8.7);
+  assert.equal(pricing.totalAmount.value, 1.3);
+});
+
+test("currency display preserves two decimal places", () => {
+  assert.equal(formatNumber(1.3), "Rs. 1.30");
+  assert.equal(formatNumber(17.6), "Rs. 17.60");
+});
+
+test("new-client percentage discounts preserve paisa in the total", () => {
+  const { form, pricing, item } = loadPricing("newClient/steps/pricing-step.vue");
+  form.value.roomType = "private";
+  form.value.resolvedPrice = 10;
+  item.amount = 10;
+  item.duration[0].amount = 10;
+  pricing.appliedPromo.value = { isValid: true, type: "percent", amount: 87 };
+
+  assert.equal(pricing.getPromoDiscount(), 8.7);
+  assert.equal(pricing.totalPrice.value, 1.3);
 });
 
 test("event quantities remain independent of the spa room type", () => {
