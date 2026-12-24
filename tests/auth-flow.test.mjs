@@ -44,6 +44,8 @@ function loadAuth(http, hasTokens = false) {
   setActivePinia(createPinia());
   const storage = {
     hasTokens: () => hasTokens,
+    getAccessToken: () => hasTokens ? "access" : null,
+    getRefreshToken: () => hasTokens ? "refresh" : null,
     setTokens: () => {
       hasTokens = true;
       return true;
@@ -53,6 +55,7 @@ function loadAuth(http, hasTokens = false) {
   const useAuthStore = loadScript("../app/stores/auth.ts", {
     defineStore,
     ref,
+    isApiError: error => error instanceof Error && typeof error.status === "number",
     getHttp: () => http,
     useStorage: () => storage,
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
@@ -86,6 +89,37 @@ test("failed profile verification rejects login instead of allowing dashboard na
   await assert.rejects(auth.login(credentials), /Profile unavailable/);
   assert.equal(auth.isAuthenticated, false);
   assert.equal(auth.isCheckingAuth, false);
+});
+
+test("a transient profile check failure preserves the existing authenticated session", async () => {
+  let requests = 0;
+  const auth = loadAuth({
+    get: async () => {
+      requests++;
+      if (requests === 2) {
+        throw new TypeError("Network request failed");
+      }
+      return { id: 1, permissions: ["bookings.read"] };
+    },
+  }, true);
+  await auth.checkAuth(true);
+
+  await assert.rejects(auth.checkAuth(true), /Network request failed/);
+
+  assert.equal(auth.isAuthenticated, true);
+  assert.deepEqual(auth.permissions, ["bookings.read"]);
+  await auth.checkAuthIfNeeded();
+  assert.equal(requests, 3);
+});
+
+test("a profile check 401 clears the authenticated session", async () => {
+  const error = Object.assign(new Error("Session expired"), { status: 401 });
+  const auth = loadAuth({ get: async () => { throw error; } }, true);
+  auth.isAuthenticated = true;
+
+  await assert.rejects(auth.checkAuth(true), /Session expired/);
+
+  assert.equal(auth.isAuthenticated, false);
 });
 
 test("missing login tokens reject login", async () => {
@@ -160,7 +194,7 @@ test("logout invalidates the cached profile check", async () => {
   assert.equal(auth.isAuthenticated, true);
 });
 
-function loadHttp(endpointResponses) {
+function loadHttp(endpointResponses, refreshToken = null) {
   const calls = [];
   let unauthorized = false;
   let loggedOut = false;
@@ -180,7 +214,7 @@ function loadHttp(endpointResponses) {
       calls.push(url);
       return endpointResponses[url];
     },
-  }, "createHttpClient({ baseURL: '', storage: { getAccessToken: () => null, getRefreshToken: () => null } });");
+  }, `createHttpClient({ baseURL: '', storage: { getAccessToken: () => 'access', getRefreshToken: () => ${JSON.stringify(refreshToken)}, setTokens() {}, removeTokens() {} } });`);
   return { http, calls, isUnauthorized: () => unauthorized, isLoggedOut: () => loggedOut };
 }
 
@@ -195,6 +229,30 @@ test("invalid login credentials do not trigger session-expiry redirects or token
 test("protected API 401 still triggers session expiry", async () => {
   const client = loadHttp({ "/me": { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({ message: "Session expired" }) } });
   await assert.rejects(client.http.get(API_ENDPOINTS.AUTH.ME), /Session expired/);
+  assert.equal(client.isUnauthorized(), true);
+  assert.equal(client.isLoggedOut(), true);
+});
+
+test("a refresh request server error does not log the staff member out", async () => {
+  const client = loadHttp({
+    "/me": { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({ message: "Access token expired" }) },
+    "/refresh": { ok: false, status: 503, statusText: "Unavailable", json: async () => ({ message: "Temporarily unavailable" }) },
+  }, "refresh-token");
+
+  await assert.rejects(client.http.get(API_ENDPOINTS.AUTH.ME), /Temporarily unavailable/);
+
+  assert.equal(client.isUnauthorized(), false);
+  assert.equal(client.isLoggedOut(), false);
+});
+
+test("a refresh request 401 still logs the staff member out", async () => {
+  const client = loadHttp({
+    "/me": { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({ message: "Access token expired" }) },
+    "/refresh": { ok: false, status: 401, statusText: "Unauthorized", json: async () => ({ message: "Refresh token expired" }) },
+  }, "refresh-token");
+
+  await assert.rejects(client.http.get(API_ENDPOINTS.AUTH.ME), /Refresh token expired/);
+
   assert.equal(client.isUnauthorized(), true);
   assert.equal(client.isLoggedOut(), true);
 });

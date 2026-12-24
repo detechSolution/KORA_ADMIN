@@ -157,15 +157,30 @@ function createHttpClient(config: HttpClientConfig) {
         options._retry = true;
         isRefreshing = true;
 
+        const refreshController = new AbortController();
+        const refreshTimeoutId = setTimeout(() => refreshController.abort(), timeout);
         try {
           const refreshResponse = await fetch(`${baseURL}${API_ENDPOINTS.AUTH.REFRESH}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ refreshToken }),
+            signal: refreshController.signal,
           });
 
           if (!refreshResponse.ok) {
-            throw new Error("Refresh token expired");
+            let errorData: ApiErrorData = {};
+            try {
+              errorData = await refreshResponse.json();
+            }
+            catch {
+              errorData = { message: refreshResponse.statusText };
+            }
+            throw createApiError(
+              errorData.message || `HTTP ${refreshResponse.status}: ${refreshResponse.statusText}`,
+              refreshResponse.status,
+              refreshResponse.statusText,
+              errorData,
+            );
           }
 
           const refreshData = await refreshResponse.json() as { accessToken?: string; refreshToken?: string; refreshTokenExpiresIn?: number; data?: { accessToken?: string; refreshToken?: string; refreshTokenExpiresIn?: number } };
@@ -184,11 +199,14 @@ function createHttpClient(config: HttpClientConfig) {
         }
         catch (refreshError) {
           processQueue(refreshError as Error, null);
-          useAuthStore().setUnAuthorizedError(true);
-          void useAuthStore().logout(false);
-          throw error;
+          if (isApiError(refreshError) && refreshError.status === 401) {
+            useAuthStore().setUnAuthorizedError(true);
+            void useAuthStore().logout(false);
+          }
+          throw refreshError;
         }
         finally {
+          clearTimeout(refreshTimeoutId);
           isRefreshing = false;
         }
       }

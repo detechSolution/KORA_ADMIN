@@ -4,6 +4,7 @@ import { ref } from "vue";
 import { getHttp } from "~/composables/use-api";
 import { useStorage } from "~/composables/use-storage";
 import { API_ENDPOINTS } from "~/config/constants";
+import { isApiError } from "~/utils/error";
 
 // Cache duration: 5 minutes
 const AUTH_CHECK_INTERVAL = 5 * 60 * 1000;
@@ -16,6 +17,8 @@ export const useAuthStore = defineStore("auth", () => {
   // State
   const isAuthenticated = ref(false);
   const unAuthorizedError = ref(false);
+  const authCheckUnavailable = ref(false);
+  const authCheckRetryPath = ref<string | null>(null);
   const isCheckingAuth = ref(false);
   const lastAuthCheck = ref<number>(0); // Track last check time
   let authCheckPromise: Promise<void> | null = null;
@@ -87,6 +90,8 @@ export const useAuthStore = defineStore("auth", () => {
   const clearAuthData = () => {
     isAuthenticated.value = false;
     lastAuthCheck.value = 0;
+    authCheckUnavailable.value = false;
+    authCheckRetryPath.value = null;
     user.value = {
       id: null,
       email: "",
@@ -168,16 +173,29 @@ export const useAuthStore = defineStore("auth", () => {
       permissions.value = Array.isArray(payload.permissions) ? payload.permissions : [];
       saveUserToStorage();
       lastAuthCheck.value = now;
+      authCheckUnavailable.value = false;
     }
     catch (error: unknown) {
       console.error(error, "Check Auth Error");
-      clearAuthData();
-      void logout(false);
+      lastAuthCheck.value = 0;
+      if (isApiError(error) && error.status === 401) {
+        clearAuthData();
+        void logout(false);
+      }
       throw error;
     }
     finally {
       isCheckingAuth.value = false;
     }
+  };
+
+  const setAuthCheckUnavailable = (retryPath: string): void => {
+    authCheckRetryPath.value = retryPath;
+    authCheckUnavailable.value = true;
+  };
+
+  const clearAuthCheckRetryPath = (): void => {
+    authCheckRetryPath.value = null;
   };
 
   const checkAuth = async (force = false): Promise<void> => {
@@ -292,10 +310,14 @@ export const useAuthStore = defineStore("auth", () => {
     isAuthenticated,
     isCheckingAuth,
     unAuthorizedError,
+    authCheckUnavailable,
+    authCheckRetryPath,
     user,
     permissions,
     checkAuth,
     checkAuthIfNeeded,
+    setAuthCheckUnavailable,
+    clearAuthCheckRetryPath,
     login,
     logout,
     updatePassword,

@@ -141,6 +141,20 @@ async function staySignedIn() {
   }
 }
 
+async function retryAuthCheck() {
+  const retryPath = authStore.authCheckRetryPath;
+  try {
+    await authStore.checkAuth(true);
+    authStore.clearAuthCheckRetryPath();
+    if (retryPath) {
+      await router.replace({ path: retryPath, force: true });
+    }
+  }
+  catch {
+    // Keep the connection error screen visible until a check succeeds.
+  }
+}
+
 watch(unAuthorizedError, (unAuthorizedError) => {
   if (unAuthorizedError) {
     void authStore.logout(false);
@@ -218,5 +232,22 @@ onBeforeUnmount(() => {
         </div>
       </template>
     </UModal>
+    <div
+      v-if="authStore.authCheckUnavailable"
+      class="fixed inset-0 z-[100] flex items-center justify-center bg-background/95 p-6"
+      role="alert"
+    >
+      <div class="w-full max-w-md rounded-xl border border-border bg-card p-6 text-center shadow-lg">
+        <h1 class="text-lg font-semibold text-foreground">
+          Can't connect to the server
+        </h1>
+        <p class="mt-2 text-sm text-muted-foreground">
+          Please check your internet and try again.
+        </p>
+        <UButton class="mt-5" color="primary" @click="retryAuthCheck">
+          Try again
+        </UButton>
+      </div>
+    </div>
   </UApp>
 </template>
