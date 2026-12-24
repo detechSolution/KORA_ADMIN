@@ -11,7 +11,7 @@ import { SESSION_TYPE } from "~/config/constants";
 import { useBookingStore } from "~/stores/booking";
 import { useMembershipStore } from "~/stores/membership";
 import { availableBookingTickets } from "~/utils/booking-lines";
-import { getApiErrorMessage } from "~/utils/error";
+import { getManualBookingErrorMessage } from "~/utils/error";
 
 const steps: StepItem[] = [
   {
@@ -186,7 +186,7 @@ async function handleCreateBooking(): Promise<void> {
   }
   catch (error) {
     console.error("Booking failed", error);
-    showError({ message: getApiErrorMessage(error, "Failed to create booking") });
+    showError({ message: getManualBookingErrorMessage(error, "Failed to create booking") });
   }
   finally {
     loading.value = false;

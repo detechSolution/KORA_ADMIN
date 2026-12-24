@@ -8,7 +8,7 @@ import { findServiceGroup, findServiceItem } from "~/composables/services/use-bo
 import { useNotification } from "~/composables/use-notification";
 import { useBookingStore } from "~/stores/booking";
 import { availableBookingTickets } from "~/utils/booking-lines";
-import { getApiErrorMessage } from "~/utils/error";
+import { getManualBookingErrorMessage } from "~/utils/error";
 import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 /* ── State ──────────────────────────────────────────────── */
@@ -300,7 +300,7 @@ async function handleCreateBooking(): Promise<void> {
   }
   catch (error) {
     console.warn("Error creating booking:", error);
-    showError({ message: getApiErrorMessage(error, "Failed to create booking") });
+    showError({ message: getManualBookingErrorMessage(error, "Failed to create booking") });
   }
   finally {
     loading.value = false;

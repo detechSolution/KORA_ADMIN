@@ -12,7 +12,7 @@ import { SESSION_TYPE } from "~/config/constants";
 import { useBookingStore } from "~/stores/booking";
 import { useMembershipStore } from "~/stores/membership";
 import { availableBookingTickets } from "~/utils/booking-lines";
-import { getApiErrorMessage, isApiError } from "~/utils/error";
+import { getApiErrorMessage, getManualBookingErrorMessage, isApiError } from "~/utils/error";
 import { isValidPhoneNumber, PHONE_NUMBER_VALIDATION_MESSAGE } from "~/utils/phone-number";
 
 const steps: StepItem[] = [
@@ -441,7 +441,7 @@ async function confirmFreezeChange(): Promise<void> {
   }
   catch (error) {
     showError({
-      message: getApiErrorMessage(error, "Failed to create booking"),
+      message: getManualBookingErrorMessage(error, "Failed to create booking"),
     });
   }
   finally {
@@ -504,7 +504,7 @@ async function createBooking(): Promise<void> {
       return;
     }
     showError({
-      message: getApiErrorMessage(error, "Failed to create booking"),
+      message: getManualBookingErrorMessage(error, "Failed to create booking"),
     });
   }
   finally {

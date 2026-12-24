@@ -25,3 +25,17 @@ export function getApiErrorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+export function getManualBookingErrorMessage(
+  error: unknown,
+  fallback: string,
+): string {
+  if (
+    error instanceof Error
+    && (error.message === 'Request timeout' || error.name === 'AbortError' || error instanceof TypeError)
+  ) {
+    return 'This is taking longer than usual. The booking may already be saved. Please check Bookings before trying again.';
+  }
+
+  return getApiErrorMessage(error, fallback);
+}
