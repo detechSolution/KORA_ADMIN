@@ -17,6 +17,9 @@ export default defineNuxtRouteMiddleware(async (to, _from) => {
     }
 
     authStore.setAuthCheckUnavailable(to.fullPath);
+    if (useNuxtApp().isHydrating) {
+      return abortNavigation(createError({ statusCode: 503 }));
+    }
     return abortNavigation();
   }
 

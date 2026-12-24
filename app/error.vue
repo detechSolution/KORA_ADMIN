@@ -1,20 +1,39 @@
 <script setup lang="ts">
 import { ICONS } from "~/config/icons";
 
-// Nuxt automatically passes error prop, but we're using static 404 content
-const handleError = () => clearError({ redirect: "/" });
+const props = defineProps<{
+  error: { statusCode?: number };
+}>();
 
-// Set page title
+const handleError = () => clearError({ redirect: "/" });
+const retry = () => window.location.reload();
+const isServerUnavailable = computed(() => props.error.statusCode === 503);
+
 useHead({
-  title: "404 - Page Not Found",
+  title: computed(() =>
+    isServerUnavailable.value ? "Can't connect to the server" : "404 - Page Not Found",
+  ),
 });
 </script>
 
 <template>
   <div class="min-h-screen bg-background flex items-center justify-center px-4 py-12">
     <div class="max-w-4xl w-full">
-      <!-- Main Error Content -->
-      <div class="text-center flex flex-col gap-4">
+      <div v-if="isServerUnavailable" class="text-center flex flex-col gap-4">
+        <h1 class="text-3xl font-semibold text-foreground">
+          Can't connect to the server
+        </h1>
+        <p class="text-xl text-muted-foreground">
+          Please check your internet and try again.
+        </p>
+        <div class="flex justify-center items-center mt-4">
+          <base-button variant="outline" color="primary" @click="retry">
+            Try again
+          </base-button>
+        </div>
+      </div>
+
+      <div v-else class="text-center flex flex-col gap-4">
         <h1 class="text-8xl font-bold text-foreground">
           404
         </h1>
