@@ -165,7 +165,7 @@ function formatTime(timeStr: string | undefined): string {
 
 const selectedMember = computed(() =>
   (membershipStore.membershipOptions as any[]).find(
-    (m: any) => m.memberId === form.value.selectedMemberId,
+    (m: any) => m.userId === form.value.selectedClientUserId,
   ),
 );
 

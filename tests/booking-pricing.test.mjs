@@ -20,6 +20,7 @@ function loadPricing(component, serviceType = "spa", options = {}) {
     roomType: "shared",
     resolvedPrice: 450,
     selectedMemberId: 3,
+    selectedClientUserId: 9,
     date: "2026-10-14",
   });
   const source = readFileSync(new URL(`../app/components/${component}`, import.meta.url), "utf8");
@@ -38,6 +39,7 @@ function loadPricing(component, serviceType = "spa", options = {}) {
     useMembershipStore: () => ({
       membershipOptions: [{
         memberId: 3,
+        userId: 9,
         type: "membership_plan_user",
         membershipBenefits: { spa: 18 },
         startDate: "2026-09-18",
@@ -98,6 +100,25 @@ test("shared spa pricing doubles the member subtotal and benefit discount", () =
   assert.equal(pricing.subTotal.value, 450);
   assert.equal(pricing.benefitDiscount.value, 81);
   assert.equal(pricing.totalAmount.value, 369);
+});
+
+test("first-booking guest pricing finds the selected client by user ID", () => {
+  const { form, pricing, item } = loadPricing("bookings/existing-member-overview.vue", "session", {
+    member: {
+      memberId: null,
+      userId: 9,
+      type: "guest",
+      membershipBenefits: {},
+      passBenefits: { class: 12 },
+    },
+  });
+  form.value.selectedMemberId = undefined;
+  form.value.resolvedItemType = "session";
+  form.value.resolvedPrice = 10;
+  item.sessionType = "class";
+
+  assert.equal(pricing.benefitDiscount.value, 1.2);
+  assert.equal(pricing.totalAmount.value, 8.8);
 });
 
 test("member pricing doubles duration prices when the resolved price is missing", () => {
