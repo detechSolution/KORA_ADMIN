@@ -462,11 +462,19 @@ watch(
           <base-input
             v-if="showRefundNotes"
             v-model="state.refundNotes"
-            label="Note to Client"
+            :label="
+              state.status === 'approved'
+                ? 'Note for the credit note (TIGG)'
+                : 'Note to Client'
+            "
             name="refundNotes"
-            required
+            :required="state.status === 'rejected'"
             type="textarea"
-            placeholder="Enter notes for approval or rejection..."
+            :placeholder="
+              state.status === 'approved'
+                ? 'Enter a note for the TIGG credit note...'
+                : 'Enter the reason for rejection...'
+            "
             :disabled="isTerminalRefund"
           />
           <div
@@ -475,8 +483,10 @@ watch(
           >
             <UIcon :name="ICONS.INFO" class="text-primary" />
             <p class="text-secondary-300 text-xs">
-              This note will be emailed to the client for both approval and
-              rejection updates.
+              {{ state.status === "approved"
+                ? "This note goes on the TIGG credit note. It is not emailed to the client."
+                : "This note will be emailed to the client."
+              }}
             </p>
           </div>
         </template>

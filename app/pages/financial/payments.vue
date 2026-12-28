@@ -162,7 +162,7 @@ async function handleRetryInvoice(id: string | number): Promise<void> {
   retryingInvoiceId.value = id;
   try {
     await financeStore.retryInvoice(id);
-    success({ message: "Invoice retry queued." });
+    success({ message: "Invoice is being created. Refresh the page in a minute to see it." });
     await fetchPayments();
   }
   catch (error: unknown) {

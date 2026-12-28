@@ -38,7 +38,7 @@ const paymentMethods = [
   {
     value: "online",
     label: "Online Transfer",
-    description: "FonePay QR",
+    description: "QR payment (FonePay or NepalPay)",
     icon: ICONS.WIFI,
   },
 ];
