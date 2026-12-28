@@ -235,11 +235,8 @@ watch(
         </div>
       </div>
 
-      <div class="flex flex-col gap-4">
-        <h3 class="font-medium">
-          BOOKINGS
-        </h3>
-
+      <div v-if="displayItems.length" class="flex flex-col gap-4">
+        <h3 class="font-medium">BOOKINGS</h3>
         <div v-for="item in displayItems" :key="item.id">
           <div
             class="border border-border rounded-xl gap-2 md:gap-0 grid md:grid-cols-[2fr_2fr_1fr_auto] grid-cols-1 p-3"
@@ -317,6 +314,18 @@ watch(
           </div>
         </div>
       </div>
+      <p
+        v-else-if="!loading && bookingDetails?.status === 'expired'"
+        class="text-sm text-secondary-500"
+      >
+        Nothing was booked. The payment wasn't completed.
+      </p>
+      <p
+        v-else-if="!loading && bookingDetails?.status === 'pending_payment'"
+        class="text-sm text-secondary-500"
+      >
+        Waiting for payment. Nothing is booked yet.
+      </p>
     </div>
   </base-modal>
 
