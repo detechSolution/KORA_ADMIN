@@ -11,7 +11,7 @@ import { useAuthStore } from "~/stores/auth";
 import { useBookingStore } from "~/stores/booking";
 import { useFinanceStore } from "~/stores/finance";
 import { bookingDetailItems } from "~/utils/booking-lines";
-import { formatNepalTime } from "~/utils/common";
+import { formatNepalTime, formatNumber } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 
 import CancelModal from "./cancel-modal.vue";
@@ -208,10 +208,18 @@ watch(
         </div>
 
         <div class="flex min-w-0 flex-col gap-1 sm:col-start-2 sm:row-start-2">
-          <span class="text-xs text-secondary-400 mb-1">Booked Date</span>
-          <div class="font-medium text-secondary-900 flex flex-col gap-1">
-            <span>{{ formatDate(booking?.bookedDate) }}</span>
-            <span>{{ formatNepalTime(booking?.bookedDate) }}</span>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs text-secondary-400 mb-1">Booked Date</span>
+              <div class="font-medium text-secondary-900 flex flex-col gap-1">
+                <span>{{ formatDate(booking?.bookedDate) }}</span>
+                <span>{{ formatNepalTime(booking?.bookedDate) }}</span>
+              </div>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1">
+              <span class="text-xs text-secondary-400 mb-1">Total</span>
+              <span class="font-medium text-secondary-900">{{ formatNumber(booking?.amount ?? 0) }}</span>
+            </div>
           </div>
         </div>
         <div
