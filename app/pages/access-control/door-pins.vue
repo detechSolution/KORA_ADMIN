@@ -159,7 +159,7 @@ onMounted(refresh);
         role="status"
         class="py-8 text-sm text-secondary-500"
       >
-        Loading door status�
+        Loading door status...
       </p>
       <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
         <article
@@ -209,14 +209,14 @@ onMounted(refresh);
 
     <base-modal
       :open="selected !== null"
-      :title="`Set PIN � ${selected?.name ?? ''}`"
+      :title="`Set PIN – ${selected?.name ?? ''}`"
       :modal-width="480"
       :dismissible="!saving"
       @close="closeEditor"
     >
       <form class="flex flex-col gap-5 p-6" @submit.prevent="save">
         <p class="text-sm text-secondary-500">
-          This replaces the door�s emergency keypad PIN once confirmed by the controller.
+          This replaces the door's emergency keypad PIN once confirmed by the controller.
         </p>
         <label class="flex flex-col gap-2 text-sm font-medium">
           New PIN
