@@ -113,7 +113,7 @@ onMounted(refresh);
         Door PINs
       </template>
       <template #description>
-        Set and manage keypad PINs for all four doors
+        Set and manage keypad PINs for all doors
       </template>
       <template #actions>
         <base-button
