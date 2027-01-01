@@ -1,4 +1,4 @@
-import type { Booking, BookingDetails, BookingDisplayItem } from "../types/booking";
+import type { Booking, BookingDetails, BookingDisplayItem, BookingLine } from "../types/booking";
 
 export function availableBookingTickets(item: { availability?: unknown } | null | undefined): number {
   const available = Number(item?.availability ?? 0);
@@ -21,9 +21,17 @@ export function bookingDetailItems(booking: BookingDetails | null): BookingDispl
       unitAmount: line.unitRate,
       totalAmount: line.lineTotal,
       currency: booking.currency ?? "NPR",
+      roomLabel: bookingRoomLabel(line),
     }));
   }
   return [];
+}
+
+/** Which kind of room reception must prepare. Only spa bookings have one. */
+export function bookingRoomLabel(line: Pick<BookingLine, "lineType" | "roomType">): "Private" | "Shared" | null {
+  if (line.lineType !== "spa" || !line.roomType)
+    return null;
+  return line.roomType === "shared" ? "Shared" : "Private";
 }
 
 export function bookingScheduleLabels(booking: Pick<Booking, "lines">): string[] {
@@ -49,26 +57,37 @@ export function bookingServiceLabels(booking: Pick<Booking, "lines">): string[] 
     const cancelled = line.quantityCancelled > 0
       ? ` (${line.quantityCancelled} cancelled)`
       : "";
-    return `${line.title} × ${line.quantity}${cancelled}`;
+    const room = bookingRoomLabel(line);
+    return `${line.title} × ${line.quantity}${room ? ` · ${room}` : ""}${cancelled}`;
   });
 }
 
-export function bookingTypeLabels(booking: Pick<Booking, "lines">): string[] {
-  const labels = new Set(booking.lines.map((line) => {
-    if (line.lineType === "pass")
-      return "Pass";
-    if (line.lineType === "spa")
-      return "Spa";
+function bookingLineTypeLabel(line: BookingLine): string {
+  if (line.lineType === "pass")
+    return "Pass";
+  if (line.lineType === "spa")
+    return "Spa";
 
-    switch (line.sessionType?.toLowerCase()) {
-      case "class": return "Class";
-      case "event": return "Event";
-      case "workshop": return "Workshop";
-      case "spa": return "Spa";
-      default: return "Session";
-    }
-  }));
-  return [...labels];
+  switch (line.sessionType?.toLowerCase()) {
+    case "class": return "Class";
+    case "event": return "Event";
+    case "workshop": return "Workshop";
+    case "spa": return "Spa";
+    default: return "Session";
+  }
+}
+
+export function bookingTypeLabels(booking: Pick<Booking, "lines">): string[] {
+  return [...new Set(booking.lines.map(bookingLineTypeLabel))];
+}
+
+/** What was booked under one type label, each name once. Spa names include the room. */
+export function bookingTypeNames(booking: Pick<Booking, "lines">, type: string): string[] {
+  const names = booking.lines
+    .filter(line => bookingLineTypeLabel(line) === type)
+    .map(line => [line.title, bookingRoomLabel(line)].filter(Boolean).join(" · "))
+    .filter(Boolean);
+  return [...new Set(names)];
 }
 
 export function bookingCreatedDateLabel(booking: Pick<Booking, "bookedDate">): string {

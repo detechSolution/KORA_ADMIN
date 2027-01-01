@@ -244,10 +244,13 @@ watch(
             <div
               class="flex flex-col border-b md:border-b-0 md:border-r border-border p-2"
             >
-              <span class="text-xs text-secondary-400 mb-1">Session/Service Name</span>
+              <span class="text-xs text-secondary-400 mb-1">Name</span>
               <h2 class="text-sm font-semibold">
                 {{ item?.title }}
               </h2>
+              <p v-if="item.roomLabel" class="mt-1 text-xs text-secondary-500">
+                Room: <span class="font-semibold text-secondary-900">{{ item.roomLabel === "Shared" ? "Shared (2 people)" : item.roomLabel }}</span>
+              </p>
               <div class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-secondary-500">
                 <span>{{ item.quantity }} ticket{{ item.quantity > 1 ? 's' : '' }}</span>
                 <span aria-hidden="true">·</span>
@@ -278,7 +281,7 @@ watch(
               </div>
             </div>
             <div class="flex flex-col p-2">
-              <span class="text-xs text-secondary-400 mb-1">Ticket Price</span>
+              <span class="text-xs text-secondary-400 mb-1">Price</span>
 
               <p class="flex self-start text-sm font-semibold">
                 {{ item?.currency }} {{ item?.unitAmount }}

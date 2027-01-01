@@ -10,7 +10,7 @@ import { ICONS } from "~/config/icons";
 import { PERMISSIONS_BOOKINGS } from "~/config/permissions";
 import { useAnalyticsStore } from "~/stores/analytics";
 import { useBookingStore } from "~/stores/booking";
-import { bookingCreatedDateLabel, bookingTypeLabels } from "~/utils/booking-lines";
+import { bookingCreatedDateLabel, bookingTypeLabels, bookingTypeNames } from "~/utils/booking-lines";
 import { buildQueryString } from "~/utils/common";
 import { getApiErrorMessage } from "~/utils/error";
 import { downloadCsv } from "~/utils/report-csv";
@@ -80,7 +80,7 @@ const columns = computed(() => [
   },
   {
     accessorKey: "bookedDate",
-    header: "Booked Date",
+    header: "Booked On",
     accessorFn: (row: Booking) => bookingCreatedDateLabel(row),
   },
   {
@@ -339,11 +339,6 @@ onMounted(async () => {
 
         <template #client-cell="{ row }">
           <div class="flex items-center gap-2">
-            <base-avatar
-              :src="bookingBuyer(row.original)?.name || bookingBuyer(row.original)?.fullName || ''"
-              :alt="bookingBuyer(row.original)?.name || bookingBuyer(row.original)?.fullName || 'Unknown'"
-              size="sm"
-            />
             <div class="flex flex-col gap-1">
               <div class="flex flex-row gap-2 items-center">
                 <span class="text-sm font-medium text-secondary">
@@ -378,13 +373,27 @@ onMounted(async () => {
 
         <template #itemType-cell="{ row }">
           <div class="flex flex-wrap gap-1.5">
-            <base-badge
+            <UTooltip
               v-for="type in bookingTypeLabels(row.original)"
               :key="type"
-              :status="type.toLowerCase() === 'pass' ? 'passes' : type.toLowerCase()"
+              :delay-duration="0"
+              disable-hoverable-content
+              arrow
+              :disabled="!bookingTypeNames(row.original, type).length"
+              :ui="{ content: 'h-auto' }"
             >
-              {{ type }}
-            </base-badge>
+              <span class="inline-flex">
+                <base-badge :status="type.toLowerCase() === 'pass' ? 'passes' : type.toLowerCase()">
+                  {{ type }}
+                </base-badge>
+              </span>
+
+              <template #content>
+                <div class="flex flex-col gap-1 py-1">
+                  <span v-for="name in bookingTypeNames(row.original, type)" :key="name">{{ name }}</span>
+                </div>
+              </template>
+            </UTooltip>
             <span v-if="!row.original.lines?.length" class="text-sm text-secondary-400">N/A</span>
           </div>
         </template>
