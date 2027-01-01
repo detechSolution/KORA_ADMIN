@@ -131,6 +131,7 @@ export type BookingDisplayItem = {
   currency: string;
   quantityCancelled: number;
   remainingQuantity: number;
+  roomLabel?: string | null;
 };
 
 export type BookingItemGroup = {
